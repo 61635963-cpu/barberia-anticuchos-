@@ -68,6 +68,27 @@ SERVICIOS_DETALLE = [
         "duracion": "20 min",
         "precio": 15,
     },
+    {
+        "codigo": "04",
+        "nombre": "Corte + Diseño de Cejas",
+        "descripcion": "Corte de cabello a elección más perfilado limpio de cejas.",
+        "duracion": "40 min",
+        "precio": 30,
+    },
+    {
+        "codigo": "05",
+        "nombre": "Ritual Completo (Corte, Barba y Toalla Caliente)",
+        "descripcion": "Experiencia integral con vapor/toalla caliente, perfilado y masaje relajante.",
+        "duracion": "65 min",
+        "precio": 45,
+    },
+    {
+        "codigo": "06",
+        "nombre": "Limpieza Facial Express",
+        "descripcion": "Exfoliación suave, mascarilla revitalizante e hidratación facial.",
+        "duracion": "25 min",
+        "precio": 20,
+    },
 ]
 
 HORARIOS_DISPONIBLES = [
