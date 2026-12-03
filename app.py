@@ -332,7 +332,9 @@ def reservar():
 
         session["ultima_reserva"] = {
             "nombre": nombre,
+            "telefono": telefono,
             "servicio": servicio,
+            "precio": f"{precio:.2f}",
             "barbero": barbero,
             "fecha": fecha,
             "hora": hora,
@@ -362,7 +364,9 @@ def reservar():
 
         session["ultima_reserva"] = {
             "nombre": nombre,
+            "telefono": telefono,
             "servicio": servicio,
+            "precio": f"{precio:.2f}",
             "barbero": barbero,
             "fecha": fecha,
             "hora": hora,
