@@ -17,6 +17,10 @@ html {
     scroll-behavior: smooth;
 }
 
+section[id] {
+    scroll-margin-top: 90px;
+}
+
 body {
     background: #0d0d0d;
     color: white;
@@ -676,4 +680,177 @@ footer {
         </div>
 
         <div class="nosotros-img">
-            <img src="
+            <img src="https://images.unsplash.com/photo-1585747860715-2ba37e788b70?w=800" alt="Interior Barbería Anticuchos">
+        </div>
+    </div>
+</section>
+
+<section class="container" id="barberos">
+    <div class="seccion-header">
+        <span>EQUIPO PROFESIONAL</span>
+        <h2>CONOCE A NUESTROS BARBEROS</h2>
+    </div>
+
+    <div class="barberos-grid">
+        {% for b in barberos_detalle %}
+        <div class="barbero-card">
+            <img src="{{ b.foto }}" alt="{{ b.nombre }}">
+            <div class="barbero-info">
+                <span class="exp-tag">{{ b.experiencia }}</span>
+                <h3>{{ b.nombre }}</h3>
+                <div class="especialidad">{{ b.especialidad }}</div>
+                <p>{{ b.bio }}</p>
+                <button type="button"
+                        class="btn-barbero"
+                        onclick="elegirBarbero('{{ b.nombre }}')">
+                    RESERVAR CON {{ b.nombre | upper }}
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="container" id="servicios">
+    <div class="seccion-header">
+        <span>CARTA DE PRECIOS</span>
+        <h2>NUESTROS SERVICIOS</h2>
+    </div>
+
+    <div class="servicios-lista">
+        {% for s in servicios_detalle %}
+        <div class="servicio-fila">
+            <div class="servicio-num">{{ s.codigo }}</div>
+            <div class="servicio-detalle">
+                <h3>{{ s.nombre }}</h3>
+                <p>{{ s.descripcion }}</p>
+            </div>
+            <div class="servicio-duracion">{{ s.duracion }}</div>
+            <div class="servicio-precio">S/ {{ s.precio }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="container" id="galeria">
+    <div class="seccion-header">
+        <span>NUESTRO TRABAJO</span>
+        <h2>GALERÍA DE ESTILOS</h2>
+    </div>
+
+    <div class="galeria-grid">
+        <div class="galeria-item">
+            <img src="https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=600" alt="Low Fade">
+            <span>Low Fade & Textura</span>
+        </div>
+        <div class="galeria-item">
+            <img src="https://images.unsplash.com/photo-1593702288056-7927b442d0fa?w=600" alt="Perfilado de Barba">
+            <span>Perfilado de Barba</span>
+        </div>
+        <div class="galeria-item">
+            <img src="https://images.unsplash.com/photo-1605497788044-5a32c7078486?w=600" alt="Corte Clásico">
+            <span>Corte Clásico a Tijera</span>
+        </div>
+        <div class="galeria-item">
+            <img src="https://images.unsplash.com/photo-1517832606299-7ae9b720a186?w=600" alt="Corte Premium">
+            <span>Acabado a Navaja</span>
+        </div>
+    </div>
+</section>
+
+<section class="container" id="reservar">
+    <div class="seccion-header">
+        <span>AGENDA TU TURNO</span>
+        <h2>RESERVA TU CITA</h2>
+    </div>
+
+    <form class="reserva" action="/reservar" method="POST">
+
+        <label>Nombre completo</label>
+        <input type="text" name="nombre" required maxlength="100" placeholder="Tu nombre y apellido">
+
+        <label>Teléfono / WhatsApp</label>
+        <input type="tel" name="telefono" required maxlength="20" placeholder="Ej: 987654321">
+
+        <label>Servicio</label>
+        <select name="servicio" required>
+            <option value="">Seleccionar servicio</option>
+            {% for s in servicios_detalle %}
+            <option value="{{ s.nombre }}">{{ s.codigo }} - {{ s.nombre }} ({{ s.duracion }}) — S/ {{ s.precio }}</option>
+            {% endfor %}
+        </select>
+
+        <label>Barbero</label>
+        <select name="barbero" id="select-barbero" required>
+            <option value="">Seleccionar barbero</option>
+            {% for barbero in barberos %}
+            <option value="{{ barbero }}">{{ barbero }}</option>
+            {% endfor %}
+        </select>
+
+        <label>Fecha</label>
+        <input type="date" name="fecha" id="input-fecha" min="{{ fecha_min }}" required>
+
+        <label>Horario disponible</label>
+        <select name="hora" id="select-hora" required>
+            <option value="">Seleccionar horario</option>
+            {% for hora in horarios %}
+            <option value="{{ hora }}">{{ hora }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">CONFIRMAR RESERVA</button>
+
+    </form>
+</section>
+
+{% if admin %}
+<section class="container">
+    <div class="seccion-header">
+        <span>CONTROL INTERNO</span>
+        <h2>PANEL DE ADMINISTRACIÓN</h2>
+    </div>
+
+    <div class="resumen-admin">
+        <div class="stat-card">
+            <span>TOTAL RESERVAS</span>
+            <strong>{{ reservas|length }}</strong>
+        </div>
+        <div class="stat-card">
+            <span>PENDIENTES</span>
+            <strong>{{ pendientes }}</strong>
+        </div>
+        <div class="stat-card">
+            <span>INGRESOS COMPLETADOS</span>
+            <strong>S/ {{ "%.2f"|format(ingresos_completados) }}</strong>
+        </div>
+    </div>
+
+    <div class="tabla">
+    <table>
+        <thead>
+            <tr>
+                <th>Cliente</th>
+                <th>Teléfono</th>
+                <th>Servicio</th>
+                <th>Barbero</th>
+                <th>Fecha</th>
+                <th>Hora</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+        {% for r in reservas %}
+            <tr>
+                <td>{{ r.nombre }}</td>
+                <td>{{ r.telefono }}</td>
+                <td>{{ r.servicio }}</td>
+                <td>{{ r.barbero }}</td>
+                <td>{{ r.fecha }}</td>
+                <td>{{ r.hora }}</td>
+                <td>{{ r.estado }}</td>
+                <td>
+                    <form class="admin-form"
+                          action="/admin/estado
