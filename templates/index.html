@@ -765,12 +765,14 @@ footer {
             <strong>{{ mensaje }}</strong>
 
             {% if ultima_reserva %}
+            {% set tel_limpio = ultima_reserva.telefono | replace(' ', '') | replace('-', '') | replace('+', '') %}
+            {% set tel_wa = tel_limpio if tel_limpio.startswith('51') else '51' + tel_limpio %}
             <div class="alerta-wsp">
-                <span>Envía los datos de tu cita al WhatsApp de la barbería para confirmar al instante:</span>
+                <span>Abre el chat directo al número <strong>{{ ultima_reserva.telefono }}</strong> con todos los detalles de la cita:</span>
                 <a class="btn-wsp-reserva"
                    target="_blank"
-                   href="https://wa.me/51902579525?text=Hola%20Barber%C3%ADa%20Anticuchos%2C%20acabo%20de%20hacer%20una%20reserva%3A%0A%E2%80%A2%20Nombre%3A%20{{ ultima_reserva.nombre | urlencode }}%0A%E2%80%A2%20Servicio%3A%20{{ ultima_reserva.servicio | urlencode }}%0A%E2%80%A2%20Barbero%3A%20{{ ultima_reserva.barbero | urlencode }}%0A%E2%80%A2%20Fecha%3A%20{{ ultima_reserva.fecha }}%0A%E2%80%A2%20Hora%3A%20{{ ultima_reserva.hora }}%0A%C2%A1Nos%20vemos%20en%20{{ direccion_barberia | urlencode }}!">
-                    📲 Notificar al WhatsApp
+                   href="https://wa.me/{{ tel_wa }}?text=Hola%20{{ ultima_reserva.nombre | urlencode }}%2C%20te%20escribimos%20de%20Barber%C3%ADa%20Anticuchos%20con%20el%20detalle%20de%20tu%20reserva%3A%0A%E2%80%A2%20Servicio%3A%20{{ ultima_reserva.servicio | urlencode }}%0A%E2%80%A2%20Precio%3A%20S%2F%20{{ ultima_reserva.precio | urlencode }}%0A%E2%80%A2%20Barbero%3A%20{{ ultima_reserva.barbero | urlencode }}%0A%E2%80%A2%20Fecha%3A%20{{ ultima_reserva.fecha | urlencode }}%0A%E2%80%A2%20Hora%3A%20{{ ultima_reserva.hora | urlencode }}%0A%E2%80%A2%20Lugar%3A%20{{ direccion_barberia | urlencode }}%0A%C2%A1Te%20esperamos%21">
+                    💬 Abrir chat ({{ ultima_reserva.telefono }})
                 </a>
             </div>
             {% endif %}
@@ -1018,6 +1020,8 @@ footer {
 
             <tbody>
             {% for r in reservas %}
+                {% set tel_fila = r.telefono | replace(' ', '') | replace('-', '') | replace('+', '') %}
+                {% set tel_fila_wa = tel_fila if tel_fila.startswith('51') else '51' + tel_fila %}
                 <tr>
                     <td>{{ r.nombre }}</td>
                     <td>{{ r.telefono }}</td>
@@ -1046,7 +1050,7 @@ footer {
                         <div class="acciones-fila">
                             <a class="whatsapp"
                                target="_blank"
-                               href="https://wa.me/51{{ r.telefono | replace(' ', '') | replace('-', '') }}?text=Hola%20{{ r.nombre | urlencode }}%2C%20te%20saludamos%20de%20Barber%C3%ADa%20Anticuchos%20({{ direccion_barberia | urlencode }}).%20Tu%20cita%20de%20{{ r.servicio | urlencode }}%20con%20{{ r.barbero | urlencode }}%20el%20{{ r.fecha }}%20a%20las%20{{ r.hora }}%20est%C3%A1%20{{ r.estado | urlencode }}.">
+                               href="https://wa.me/{{ tel_fila_wa }}?text=Hola%20{{ r.nombre | urlencode }}%2C%20te%20saludamos%20de%20Barber%C3%ADa%20Anticuchos%20({{ direccion_barberia | urlencode }}).%20Tu%20cita%20de%20{{ r.servicio | urlencode }}%20con%20{{ r.barbero | urlencode }}%20el%20{{ r.fecha }}%20a%20las%20{{ r.hora }}%20est%C3%A1%20{{ r.estado | urlencode }}.">
                                 WhatsApp
                             </a>
 
@@ -1136,9 +1140,7 @@ function horaEstaOcupada(barbero, fecha, hora) {
         c => String(c.fecha || "").slice(0, 10) === fecha && String(c.hora || "").slice(0, 5) === hora
     );
 
-    if (!barbero) {
-        return false;
-    }
+    if (!barbero) return false;
 
     if (barbero === "Cualquiera") {
         const barberosOcupados = new Set(
@@ -1146,13 +1148,11 @@ function horaEstaOcupada(barbero, fecha, hora) {
                 .map(c => c.barbero)
                 .filter(b => barberosFijos.includes(b))
         );
-        const hayReservaCualquiera = reservasEnFechaHora.some(
-            c => c.barbero === "Cualquiera"
-        );
+        const hayReservaCualquiera = reservasEnFechaHora.some(c => c.barbero === "Cualquiera");
         return hayReservaCualquiera || (barberosFijos.length > 0 && barberosOcupados.size >= barberosFijos.length);
     }
 
-    return reservasEnFechaHora.some(c => c.barbero === barbero);
+    return reservasEnFechaHora.some(c => c.barbero === barbero || c.barbero === "Cualquiera");
 }
 
 function actualizarHorarios() {
