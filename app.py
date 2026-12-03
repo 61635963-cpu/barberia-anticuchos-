@@ -180,7 +180,11 @@ def obtener_reservas_y_ocupados():
             item["nombre"] = str(item.get("nombre") or "")
             item["telefono"] = str(item.get("telefono") or "")
             item["servicio"] = str(item.get("servicio") or "")
-            item["precio"] = float(item.get("precio") if item.get("precio") is not None else obtener_precio_servicio(item["servicio"]))
+            item["precio"] = float(
+                item.get("precio")
+                if item.get("precio") is not None
+                else obtener_precio_servicio(item["servicio"])
+            )
             item["barbero"] = str(item.get("barbero") or "Cualquiera")
             item["fecha"] = str(item.get("fecha") or "")
             item["hora"] = str(item.get("hora") or "")
@@ -203,7 +207,11 @@ def index():
     es_admin = bool(session.get("admin"))
     pendientes = sum(1 for r in reservas if r.get("estado") == "Pendiente")
     ingresos_completados = sum(
-        float(r.get("precio") if r.get("precio") is not None else obtener_precio_servicio(r.get("servicio")))
+        float(
+            r.get("precio")
+            if r.get("precio") is not None
+            else obtener_precio_servicio(r.get("servicio"))
+        )
         for r in reservas
         if r.get("estado") == "Completada"
     )
@@ -243,6 +251,7 @@ def reservar():
         return redirect(url_for("index"))
 
     precio = obtener_precio_servicio(servicio)
+    conn = None
 
     try:
         conn, is_pg = get_db_connection()
@@ -276,8 +285,14 @@ def reservar():
         }
         flash("¡Reserva registrada con éxito! Te esperamos en Barbería Anticuchos.")
     except Exception as e:
-        print("Error guardando reserva:", e)
-        flash("No se pudo registrar la reserva en este momento. Intenta nuevamente.")
+        if conn is not None:
+            try:
+                conn.rollback()
+                conn.close()
+            except Exception:
+                pass
+        print("Error guardando reserva:", repr(e))
+        flash(f"No se pudo registrar la reserva: {str(e)[:180]}")
 
     return redirect(url_for("index"))
 
@@ -310,6 +325,7 @@ def cambiar_estado_form(reserva_id):
 
     ensure_db_initialized()
     nuevo_estado = request.form.get("estado", "Pendiente").strip()
+    conn = None
     try:
         conn, is_pg = get_db_connection()
         cur = conn.cursor()
@@ -322,6 +338,12 @@ def cambiar_estado_form(reserva_id):
         conn.close()
         flash("Estado de la reserva actualizado.")
     except Exception as e:
+        if conn is not None:
+            try:
+                conn.rollback()
+                conn.close()
+            except Exception:
+                pass
         print("Error actualizando estado:", e)
         flash("No se pudo actualizar el estado.")
 
@@ -334,6 +356,7 @@ def cambiar_estado(reserva_id, nuevo_estado):
         return redirect(url_for("login"))
 
     ensure_db_initialized()
+    conn = None
     try:
         conn, is_pg = get_db_connection()
         cur = conn.cursor()
@@ -346,6 +369,12 @@ def cambiar_estado(reserva_id, nuevo_estado):
         conn.close()
         flash("Estado de la reserva actualizado.")
     except Exception as e:
+        if conn is not None:
+            try:
+                conn.rollback()
+                conn.close()
+            except Exception:
+                pass
         print("Error actualizando estado:", e)
         flash("No se pudo actualizar el estado.")
 
@@ -358,6 +387,7 @@ def eliminar_reserva(reserva_id):
         return redirect(url_for("login"))
 
     ensure_db_initialized()
+    conn = None
     try:
         conn, is_pg = get_db_connection()
         cur = conn.cursor()
@@ -370,6 +400,12 @@ def eliminar_reserva(reserva_id):
         conn.close()
         flash("Reserva eliminada.")
     except Exception as e:
+        if conn is not None:
+            try:
+                conn.rollback()
+                conn.close()
+            except Exception:
+                pass
         print("Error eliminando reserva:", e)
         flash("No se pudo eliminar la reserva.")
 
