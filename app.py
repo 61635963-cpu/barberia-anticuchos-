@@ -1,5 +1,6 @@
 import os
 import sqlite3
+from datetime import date
 from flask import Flask, render_template, request, redirect, url_for, session, flash
 import psycopg2
 from psycopg2.extras import RealDictCursor
@@ -10,6 +11,55 @@ app.secret_key = os.getenv("SECRET_KEY", "barberia_anticuchos_2026_secreto")
 ADMIN_USER = os.getenv("ADMIN_USER", "edgar")
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "MARCELOQT2009QUISPE")
 DATABASE_URL = os.getenv("DATABASE_URL")
+
+DIRECCION_BARBERIA = os.getenv("DIRECCION_BARBERIA", "Jr. Principal 123, Pucallpa")
+WHATSAPP_BARBERIA = os.getenv("WHATSAPP_BARBERIA", "51902579525")
+
+BARBEROS_DETALLE = [
+    {
+        "nombre": "Edgar",
+        "experiencia": "+6 Años de Exp.",
+        "especialidad": "Fade, Degradados & Perfilado",
+        "bio": "Especialista en cortes modernos, transiciones limpias y acabado a navaja con detalle milimétrico.",
+        "foto": "https://images.unsplash.com/photo-1622286342621-4bd786c2447c?w=600",
+    },
+    {
+        "nombre": "Marcelo",
+        "experiencia": "+5 Años de Exp.",
+        "especialidad": "Corte Clásico & Barba",
+        "bio": "Precisión a tijera, estilos ejecutivos y ritual completo de barba con toalla caliente.",
+        "foto": "https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=600",
+    },
+]
+
+SERVICIOS_DETALLE = [
+    {
+        "codigo": "01",
+        "nombre": "Corte Clásico o Fade",
+        "descripcion": "Asesoría de estilo, lavado y acabado a navaja.",
+        "duracion": "35 min",
+        "precio": 25,
+    },
+    {
+        "codigo": "02",
+        "nombre": "Corte + Perfilado de Barba",
+        "descripcion": "Corte completo más diseño y perfilado de barba con hidratación.",
+        "duracion": "50 min",
+        "precio": 35,
+    },
+    {
+        "codigo": "03",
+        "nombre": "Solo Barba",
+        "descripcion": "Perfilado, rebaje y acabado a navaja.",
+        "duracion": "20 min",
+        "precio": 15,
+    },
+]
+
+HORARIOS_DISPONIBLES = [
+    "09:00", "10:00", "11:00", "12:00",
+    "14:00", "15:00", "16:00", "17:00", "18:00"
+]
 
 
 def get_db_connection():
@@ -66,9 +116,60 @@ except Exception as e:
     print("Error inicializando BD:", e)
 
 
+def obtener_reservas_y_ocupados():
+    reservas = []
+    ocupados = []
+    try:
+        conn, is_pg = get_db_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor) if is_pg else conn.cursor()
+        cur.execute("SELECT * FROM reservas ORDER BY fecha DESC, hora ASC")
+        rows = cur.fetchall()
+        cur.close()
+        conn.close()
+
+        for r in rows:
+            item = dict(r)
+            reservas.append(item)
+            if item.get("estado") != "Cancelada":
+                ocupados.append({
+                    "barbero": item.get("barbero", ""),
+                    "fecha": item.get("fecha", ""),
+                    "hora": item.get("hora", ""),
+                })
+    except Exception as e:
+        print("Error consultando reservas:", e)
+    return reservas, ocupados
+
+
 @app.route("/", methods=["GET"])
 def index():
-    return render_template("index.html")
+    reservas, ocupados = obtener_reservas_y_ocupados()
+    es_admin = bool(session.get("admin"))
+    pendientes = sum(1 for r in reservas if r.get("estado") == "Pendiente")
+    precios = {s["nombre"]: s["precio"] for s in SERVICIOS_DETALLE}
+    ingresos_completados = sum(
+        precios.get(r.get("servicio"), 0)
+        for r in reservas
+        if r.get("estado") == "Completada"
+    )
+    barberos_nombres = [b["nombre"] for b in BARBEROS_DETALLE] + ["Cualquiera"]
+
+    return render_template(
+        "index.html",
+        direccion_barberia=DIRECCION_BARBERIA,
+        whatsapp_barberia=WHATSAPP_BARBERIA,
+        barberos_detalle=BARBEROS_DETALLE,
+        servicios_detalle=SERVICIOS_DETALLE,
+        barberos=barberos_nombres,
+        fecha_min=date.today().isoformat(),
+        horarios=HORARIOS_DISPONIBLES,
+        ocupados=ocupados,
+        admin=es_admin,
+        reservas=reservas if es_admin else [],
+        pendientes=pendientes,
+        ingresos_completados=ingresos_completados,
+        ultima_reserva=session.pop("ultima_reserva", None),
+    )
 
 
 @app.route("/reservar", methods=["POST"])
@@ -106,6 +207,13 @@ def reservar():
     cur.close()
     conn.close()
 
+    session["ultima_reserva"] = {
+        "nombre": nombre,
+        "servicio": servicio,
+        "barbero": barbero,
+        "fecha": fecha,
+        "hora": hora,
+    }
     flash("¡Reserva registrada con éxito! Te esperamos en Barbería Anticuchos.")
     return redirect(url_for("index"))
 
@@ -129,18 +237,27 @@ def admin():
     if not session.get("admin"):
         return redirect(url_for("login"))
 
-    conn, is_pg = get_db_connection()
-    if is_pg:
-        cur = conn.cursor(cursor_factory=RealDictCursor)
-    else:
-        cur = conn.cursor()
+    reservas, _ = obtener_reservas_y_ocupados()
+    return render_template("admin.html", reservas=reservas)
 
-    cur.execute("SELECT * FROM reservas ORDER BY fecha DESC, hora ASC")
-    reservas = cur.fetchall()
+
+@app.route("/admin/estado/<int:reserva_id>", methods=["POST"])
+def cambiar_estado_form(reserva_id):
+    if not session.get("admin"):
+        return redirect(url_for("login"))
+
+    nuevo_estado = request.form.get("estado", "Pendiente").strip()
+    conn, is_pg = get_db_connection()
+    cur = conn.cursor()
+    if is_pg:
+        cur.execute("UPDATE reservas SET estado = %s WHERE id = %s", (nuevo_estado, reserva_id))
+    else:
+        cur.execute("UPDATE reservas SET estado = ? WHERE id = ?", (nuevo_estado, reserva_id))
+    conn.commit()
     cur.close()
     conn.close()
 
-    return render_template("admin.html", reservas=reservas)
+    return redirect(url_for("admin"))
 
 
 @app.route("/admin/estado/<int:reserva_id>/<nuevo_estado>", methods=["POST", "GET"])
@@ -155,3 +272,35 @@ def cambiar_estado(reserva_id, nuevo_estado):
     else:
         cur.execute("UPDATE reservas SET estado = ? WHERE id = ?", (nuevo_estado, reserva_id))
     conn.commit()
+    cur.close()
+    conn.close()
+
+    return redirect(url_for("admin"))
+
+
+@app.route("/admin/eliminar/<int:reserva_id>", methods=["POST", "GET"])
+def eliminar_reserva(reserva_id):
+    if not session.get("admin"):
+        return redirect(url_for("login"))
+
+    conn, is_pg = get_db_connection()
+    cur = conn.cursor()
+    if is_pg:
+        cur.execute("DELETE FROM reservas WHERE id = %s", (reserva_id,))
+    else:
+        cur.execute("DELETE FROM reservas WHERE id = ?", (reserva_id,))
+    conn.commit()
+    cur.close()
+    conn.close()
+
+    return redirect(url_for("admin"))
+
+
+@app.route("/logout", methods=["GET", "POST"])
+def logout():
+    session.pop("admin", None)
+    return redirect(url_for("login"))
+
+
+if __name__ == "__main__":
+    app.run(debug=True)
