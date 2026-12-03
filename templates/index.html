@@ -998,7 +998,7 @@ footer {
 </footer>
 
 <script>
-const citasOcupadas = {{ ocupados | tojson }};
+const citasOcupadas = {{ (ocupados or []) | tojson }};
 const selectBarbero = document.getElementById("select-barbero");
 const inputFecha = document.getElementById("input-fecha");
 const selectHora = document.getElementById("select-hora");
@@ -1024,6 +1024,7 @@ function abrirTab(tabName) {
 }
 
 function actualizarHorarios() {
+    if (!selectBarbero || !inputFecha || !selectHora) return;
     const barbero = selectBarbero.value;
     const fecha = inputFecha.value;
 
