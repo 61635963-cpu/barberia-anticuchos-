@@ -8,7 +8,7 @@ app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "barberia_anticuchos_2026_secreto")
 
 ADMIN_USER = os.getenv("ADMIN_USER", "edgar")
-ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "MARCELOpk22")
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "MARCELOQT2009QUISPE")
 DATABASE_URL = os.getenv("DATABASE_URL")
 
 
@@ -155,12 +155,3 @@ def cambiar_estado(reserva_id, nuevo_estado):
     else:
         cur.execute("UPDATE reservas SET estado = ? WHERE id = ?", (nuevo_estado, reserva_id))
     conn.commit()
-    cur.close()
-    conn.close()
-
-    return redirect(url_for("admin"))
-
-
-@app.route("/admin/eliminar/<int:reserva_id>", methods=["POST", "GET"])
-def eliminar_reserva(reserva_id):
-    if not session.get("admin"):
