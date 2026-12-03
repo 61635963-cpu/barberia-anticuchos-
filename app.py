@@ -8,12 +8,12 @@ from psycopg2.extras import RealDictCursor
 app = Flask(__name__)
 app.secret_key = os.getenv("SECRET_KEY", "barberia_anticuchos_2026_secreto")
 
-ADMIN_USER = os.getenv("ADMIN_USER", "edgar")
-ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "MARCELOQT2009QUISPE")
-DATABASE_URL = os.getenv("DATABASE_URL")
+ADMIN_USER = os.getenv("ADMIN_USER", "edgar").strip()
+ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "MARCELOQT2009QUISPE").strip()
+DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 
-DIRECCION_BARBERIA = os.getenv("DIRECCION_BARBERIA", "Jr. Principal 123, Pucallpa")
-WHATSAPP_BARBERIA = os.getenv("WHATSAPP_BARBERIA", "51902579525")
+DIRECCION_BARBERIA = os.getenv("DIRECCION_BARBERIA", "Jr. Principal 123, Pucallpa").strip()
+WHATSAPP_BARBERIA = os.getenv("WHATSAPP_BARBERIA", "51902579525").strip()
 
 BARBEROS_DETALLE = [
     {
@@ -29,6 +29,27 @@ BARBEROS_DETALLE = [
         "especialidad": "Corte Clásico & Barba",
         "bio": "Precisión a tijera, estilos ejecutivos y ritual completo de barba con toalla caliente.",
         "foto": "https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=600",
+    },
+    {
+        "nombre": "Carlos",
+        "experiencia": "+4 Años de Exp.",
+        "especialidad": "Low Fade & Textura",
+        "bio": "Dominio de degradados suaves, cortes urbanos y diseño de contornos con precisión.",
+        "foto": "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=600",
+    },
+    {
+        "nombre": "Luis",
+        "experiencia": "+5 Años de Exp.",
+        "especialidad": "Barba & Ritual a Navaja",
+        "bio": "Especialista en perfilado de barba, afeitado tradicional y cuidado facial post-corte.",
+        "foto": "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=600",
+    },
+    {
+        "nombre": "Diego",
+        "experiencia": "+3 Años de Exp.",
+        "especialidad": "Estilos Modernos & Crop",
+        "bio": "Cortes actuales, acabados limpios y asesoría personalizada según el tipo de rostro.",
+        "foto": "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=600",
     },
 ]
 
@@ -61,62 +82,66 @@ HORARIOS_DISPONIBLES = [
     "14:00", "15:00", "16:00", "17:00", "18:00"
 ]
 
+_DB_INITIALIZED = False
+
 
 def get_db_connection():
     if DATABASE_URL:
         url = DATABASE_URL
         if url.startswith("postgres://"):
             url = url.replace("postgres://", "postgresql://", 1)
-        conn = psycopg2.connect(url, sslmode="require")
+        conn = psycopg2.connect(url, sslmode="require", connect_timeout=8)
         return conn, True
-    conn = sqlite3.connect("barberia.db")
+    conn = sqlite3.connect("/tmp/barberia.db", timeout=8)
     conn.row_factory = sqlite3.Row
     return conn, False
 
 
-def init_db():
-    conn, is_pg = get_db_connection()
-    cur = conn.cursor()
-    if is_pg:
-        cur.execute("""
-            CREATE TABLE IF NOT EXISTS reservas (
-                id SERIAL PRIMARY KEY,
-                nombre TEXT NOT NULL,
-                telefono TEXT NOT NULL,
-                servicio TEXT NOT NULL,
-                barbero TEXT DEFAULT 'Cualquiera',
-                fecha TEXT NOT NULL,
-                hora TEXT NOT NULL,
-                estado TEXT DEFAULT 'Pendiente',
-                creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
-        """)
-    else:
-        cur.execute("""
-            CREATE TABLE IF NOT EXISTS reservas (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                nombre TEXT NOT NULL,
-                telefono TEXT NOT NULL,
-                servicio TEXT NOT NULL,
-                barbero TEXT DEFAULT 'Cualquiera',
-                fecha TEXT NOT NULL,
-                hora TEXT NOT NULL,
-                estado TEXT DEFAULT 'Pendiente',
-                creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-            )
-        """)
-    conn.commit()
-    cur.close()
-    conn.close()
-
-
-try:
-    init_db()
-except Exception as e:
-    print("Error inicializando BD:", e)
+def ensure_db_initialized():
+    global _DB_INITIALIZED
+    if _DB_INITIALIZED:
+        return
+    try:
+        conn, is_pg = get_db_connection()
+        cur = conn.cursor()
+        if is_pg:
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS reservas (
+                    id SERIAL PRIMARY KEY,
+                    nombre TEXT NOT NULL,
+                    telefono TEXT NOT NULL,
+                    servicio TEXT NOT NULL,
+                    barbero TEXT DEFAULT 'Cualquiera',
+                    fecha TEXT NOT NULL,
+                    hora TEXT NOT NULL,
+                    estado TEXT DEFAULT 'Pendiente',
+                    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+        else:
+            cur.execute("""
+                CREATE TABLE IF NOT EXISTS reservas (
+                    id INTEGER PRIMARY KEY AUTOINCREMENT,
+                    nombre TEXT NOT NULL,
+                    telefono TEXT NOT NULL,
+                    servicio TEXT NOT NULL,
+                    barbero TEXT DEFAULT 'Cualquiera',
+                    fecha TEXT NOT NULL,
+                    hora TEXT NOT NULL,
+                    estado TEXT DEFAULT 'Pendiente',
+                    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                )
+            """)
+        conn.commit()
+        cur.close()
+        conn.close()
+        _DB_INITIALIZED = True
+    except Exception as e:
+        print("Error inicializando BD:", e)
 
 
 def obtener_reservas_y_ocupados():
+    ensure_db_initialized()
     reservas = []
     ocupados = []
     try:
@@ -129,12 +154,19 @@ def obtener_reservas_y_ocupados():
 
         for r in rows:
             item = dict(r)
+            item["nombre"] = str(item.get("nombre") or "")
+            item["telefono"] = str(item.get("telefono") or "")
+            item["servicio"] = str(item.get("servicio") or "")
+            item["barbero"] = str(item.get("barbero") or "Cualquiera")
+            item["fecha"] = str(item.get("fecha") or "")
+            item["hora"] = str(item.get("hora") or "")
+            item["estado"] = str(item.get("estado") or "Pendiente")
             reservas.append(item)
-            if item.get("estado") != "Cancelada":
+            if item["estado"] != "Cancelada":
                 ocupados.append({
-                    "barbero": item.get("barbero", ""),
-                    "fecha": item.get("fecha", ""),
-                    "hora": item.get("hora", ""),
+                    "barbero": item["barbero"],
+                    "fecha": item["fecha"],
+                    "hora": item["hora"],
                 })
     except Exception as e:
         print("Error consultando reservas:", e)
@@ -153,6 +185,7 @@ def index():
         if r.get("estado") == "Completada"
     )
     barberos_nombres = [b["nombre"] for b in BARBEROS_DETALLE] + ["Cualquiera"]
+    ultima_reserva = session.pop("ultima_reserva", None)
 
     return render_template(
         "index.html",
@@ -168,16 +201,17 @@ def index():
         reservas=reservas if es_admin else [],
         pendientes=pendientes,
         ingresos_completados=ingresos_completados,
-        ultima_reserva=session.pop("ultima_reserva", None),
+        ultima_reserva=ultima_reserva,
     )
 
 
 @app.route("/reservar", methods=["POST"])
 def reservar():
+    ensure_db_initialized()
     nombre = request.form.get("nombre", "").strip()
     telefono = request.form.get("telefono", "").strip()
     servicio = request.form.get("servicio", "").strip()
-    barbero = request.form.get("barbero", "Cualquiera").strip()
+    barbero = request.form.get("barbero", "Cualquiera").strip() or "Cualquiera"
     fecha = request.form.get("fecha", "").strip()
     hora = request.form.get("hora", "").strip()
 
@@ -185,36 +219,41 @@ def reservar():
         flash("Por favor completa todos los campos obligatorios.")
         return redirect(url_for("index"))
 
-    conn, is_pg = get_db_connection()
-    cur = conn.cursor()
-    if is_pg:
-        cur.execute(
-            """
-            INSERT INTO reservas (nombre, telefono, servicio, barbero, fecha, hora)
-            VALUES (%s, %s, %s, %s, %s, %s)
-            """,
-            (nombre, telefono, servicio, barbero, fecha, hora),
-        )
-    else:
-        cur.execute(
-            """
-            INSERT INTO reservas (nombre, telefono, servicio, barbero, fecha, hora)
-            VALUES (?, ?, ?, ?, ?, ?)
-            """,
-            (nombre, telefono, servicio, barbero, fecha, hora),
-        )
-    conn.commit()
-    cur.close()
-    conn.close()
+    try:
+        conn, is_pg = get_db_connection()
+        cur = conn.cursor()
+        if is_pg:
+            cur.execute(
+                """
+                INSERT INTO reservas (nombre, telefono, servicio, barbero, fecha, hora)
+                VALUES (%s, %s, %s, %s, %s, %s)
+                """,
+                (nombre, telefono, servicio, barbero, fecha, hora),
+            )
+        else:
+            cur.execute(
+                """
+                INSERT INTO reservas (nombre, telefono, servicio, barbero, fecha, hora)
+                VALUES (?, ?, ?, ?, ?, ?)
+                """,
+                (nombre, telefono, servicio, barbero, fecha, hora),
+            )
+        conn.commit()
+        cur.close()
+        conn.close()
 
-    session["ultima_reserva"] = {
-        "nombre": nombre,
-        "servicio": servicio,
-        "barbero": barbero,
-        "fecha": fecha,
-        "hora": hora,
-    }
-    flash("¡Reserva registrada con éxito! Te esperamos en Barbería Anticuchos.")
+        session["ultima_reserva"] = {
+            "nombre": nombre,
+            "servicio": servicio,
+            "barbero": barbero,
+            "fecha": fecha,
+            "hora": hora,
+        }
+        flash("¡Reserva registrada con éxito! Te esperamos en Barbería Anticuchos.")
+    except Exception as e:
+        print("Error guardando reserva:", e)
+        flash("No se pudo registrar la reserva en este momento. Intenta nuevamente.")
+
     return redirect(url_for("index"))
 
 
@@ -226,7 +265,7 @@ def login():
 
         if usuario.lower() == ADMIN_USER.lower() and clave == ADMIN_PASSWORD:
             session["admin"] = True
-            return redirect(url_for("admin"))
+            return redirect(url_for("index"))
         flash("Usuario o contraseña incorrectos.")
 
     return render_template("login.html")
@@ -236,28 +275,32 @@ def login():
 def admin():
     if not session.get("admin"):
         return redirect(url_for("login"))
-
-    reservas, _ = obtener_reservas_y_ocupados()
-    return render_template("admin.html", reservas=reservas)
+    return redirect(url_for("index"))
 
 
-@app.route("/admin/estado/<int:reserva_id>", methods=["POST"])
+@app.route("/admin/estado/<int:reserva_id>", methods=["POST", "GET"])
 def cambiar_estado_form(reserva_id):
     if not session.get("admin"):
         return redirect(url_for("login"))
 
+    ensure_db_initialized()
     nuevo_estado = request.form.get("estado", "Pendiente").strip()
-    conn, is_pg = get_db_connection()
-    cur = conn.cursor()
-    if is_pg:
-        cur.execute("UPDATE reservas SET estado = %s WHERE id = %s", (nuevo_estado, reserva_id))
-    else:
-        cur.execute("UPDATE reservas SET estado = ? WHERE id = ?", (nuevo_estado, reserva_id))
-    conn.commit()
-    cur.close()
-    conn.close()
+    try:
+        conn, is_pg = get_db_connection()
+        cur = conn.cursor()
+        if is_pg:
+            cur.execute("UPDATE reservas SET estado = %s WHERE id = %s", (nuevo_estado, reserva_id))
+        else:
+            cur.execute("UPDATE reservas SET estado = ? WHERE id = ?", (nuevo_estado, reserva_id))
+        conn.commit()
+        cur.close()
+        conn.close()
+        flash("Estado de la reserva actualizado.")
+    except Exception as e:
+        print("Error actualizando estado:", e)
+        flash("No se pudo actualizar el estado.")
 
-    return redirect(url_for("admin"))
+    return redirect(url_for("index"))
 
 
 @app.route("/admin/estado/<int:reserva_id>/<nuevo_estado>", methods=["POST", "GET"])
@@ -265,17 +308,23 @@ def cambiar_estado(reserva_id, nuevo_estado):
     if not session.get("admin"):
         return redirect(url_for("login"))
 
-    conn, is_pg = get_db_connection()
-    cur = conn.cursor()
-    if is_pg:
-        cur.execute("UPDATE reservas SET estado = %s WHERE id = %s", (nuevo_estado, reserva_id))
-    else:
-        cur.execute("UPDATE reservas SET estado = ? WHERE id = ?", (nuevo_estado, reserva_id))
-    conn.commit()
-    cur.close()
-    conn.close()
+    ensure_db_initialized()
+    try:
+        conn, is_pg = get_db_connection()
+        cur = conn.cursor()
+        if is_pg:
+            cur.execute("UPDATE reservas SET estado = %s WHERE id = %s", (nuevo_estado, reserva_id))
+        else:
+            cur.execute("UPDATE reservas SET estado = ? WHERE id = ?", (nuevo_estado, reserva_id))
+        conn.commit()
+        cur.close()
+        conn.close()
+        flash("Estado de la reserva actualizado.")
+    except Exception as e:
+        print("Error actualizando estado:", e)
+        flash("No se pudo actualizar el estado.")
 
-    return redirect(url_for("admin"))
+    return redirect(url_for("index"))
 
 
 @app.route("/admin/eliminar/<int:reserva_id>", methods=["POST", "GET"])
@@ -283,23 +332,29 @@ def eliminar_reserva(reserva_id):
     if not session.get("admin"):
         return redirect(url_for("login"))
 
-    conn, is_pg = get_db_connection()
-    cur = conn.cursor()
-    if is_pg:
-        cur.execute("DELETE FROM reservas WHERE id = %s", (reserva_id,))
-    else:
-        cur.execute("DELETE FROM reservas WHERE id = ?", (reserva_id,))
-    conn.commit()
-    cur.close()
-    conn.close()
+    ensure_db_initialized()
+    try:
+        conn, is_pg = get_db_connection()
+        cur = conn.cursor()
+        if is_pg:
+            cur.execute("DELETE FROM reservas WHERE id = %s", (reserva_id,))
+        else:
+            cur.execute("DELETE FROM reservas WHERE id = ?", (reserva_id,))
+        conn.commit()
+        cur.close()
+        conn.close()
+        flash("Reserva eliminada.")
+    except Exception as e:
+        print("Error eliminando reserva:", e)
+        flash("No se pudo eliminar la reserva.")
 
-    return redirect(url_for("admin"))
+    return redirect(url_for("index"))
 
 
 @app.route("/logout", methods=["GET", "POST"])
 def logout():
     session.pop("admin", None)
-    return redirect(url_for("login"))
+    return redirect(url_for("index"))
 
 
 if __name__ == "__main__":
