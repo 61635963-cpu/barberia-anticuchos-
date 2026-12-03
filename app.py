@@ -99,6 +99,13 @@ HORARIOS_DISPONIBLES = [
 _DB_INITIALIZED = False
 
 
+def obtener_precio_servicio(nombre_servicio):
+    for s in SERVICIOS_DETALLE:
+        if s["nombre"] == nombre_servicio:
+            return float(s["precio"])
+    return 0.0
+
+
 def get_db_connection():
     if DATABASE_URL:
         url = DATABASE_URL
@@ -125,11 +132,12 @@ def ensure_db_initialized():
                     nombre TEXT NOT NULL,
                     telefono TEXT NOT NULL,
                     servicio TEXT NOT NULL,
+                    precio DOUBLE PRECISION DEFAULT 0,
                     barbero TEXT DEFAULT 'Cualquiera',
                     fecha TEXT NOT NULL,
                     hora TEXT NOT NULL,
                     estado TEXT DEFAULT 'Pendiente',
-                    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
         else:
@@ -139,11 +147,12 @@ def ensure_db_initialized():
                     nombre TEXT NOT NULL,
                     telefono TEXT NOT NULL,
                     servicio TEXT NOT NULL,
+                    precio REAL DEFAULT 0,
                     barbero TEXT DEFAULT 'Cualquiera',
                     fecha TEXT NOT NULL,
                     hora TEXT NOT NULL,
                     estado TEXT DEFAULT 'Pendiente',
-                    creado_en TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+                    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
                 )
             """)
         conn.commit()
@@ -161,7 +170,7 @@ def obtener_reservas_y_ocupados():
     try:
         conn, is_pg = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor) if is_pg else conn.cursor()
-        cur.execute("SELECT * FROM reservas ORDER BY fecha DESC, hora ASC")
+        cur.execute("SELECT * FROM reservas ORDER BY id DESC")
         rows = cur.fetchall()
         cur.close()
         conn.close()
@@ -171,6 +180,7 @@ def obtener_reservas_y_ocupados():
             item["nombre"] = str(item.get("nombre") or "")
             item["telefono"] = str(item.get("telefono") or "")
             item["servicio"] = str(item.get("servicio") or "")
+            item["precio"] = float(item.get("precio") if item.get("precio") is not None else obtener_precio_servicio(item["servicio"]))
             item["barbero"] = str(item.get("barbero") or "Cualquiera")
             item["fecha"] = str(item.get("fecha") or "")
             item["hora"] = str(item.get("hora") or "")
@@ -192,9 +202,8 @@ def index():
     reservas, ocupados = obtener_reservas_y_ocupados()
     es_admin = bool(session.get("admin"))
     pendientes = sum(1 for r in reservas if r.get("estado") == "Pendiente")
-    precios = {s["nombre"]: s["precio"] for s in SERVICIOS_DETALLE}
     ingresos_completados = sum(
-        precios.get(r.get("servicio"), 0)
+        float(r.get("precio") if r.get("precio") is not None else obtener_precio_servicio(r.get("servicio")))
         for r in reservas
         if r.get("estado") == "Completada"
     )
@@ -233,24 +242,26 @@ def reservar():
         flash("Por favor completa todos los campos obligatorios.")
         return redirect(url_for("index"))
 
+    precio = obtener_precio_servicio(servicio)
+
     try:
         conn, is_pg = get_db_connection()
         cur = conn.cursor()
         if is_pg:
             cur.execute(
                 """
-                INSERT INTO reservas (nombre, telefono, servicio, barbero, fecha, hora)
-                VALUES (%s, %s, %s, %s, %s, %s)
+                INSERT INTO reservas (nombre, telefono, servicio, precio, barbero, fecha, hora)
+                VALUES (%s, %s, %s, %s, %s, %s, %s)
                 """,
-                (nombre, telefono, servicio, barbero, fecha, hora),
+                (nombre, telefono, servicio, precio, barbero, fecha, hora),
             )
         else:
             cur.execute(
                 """
-                INSERT INTO reservas (nombre, telefono, servicio, barbero, fecha, hora)
-                VALUES (?, ?, ?, ?, ?, ?)
+                INSERT INTO reservas (nombre, telefono, servicio, precio, barbero, fecha, hora)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
                 """,
-                (nombre, telefono, servicio, barbero, fecha, hora),
+                (nombre, telefono, servicio, precio, barbero, fecha, hora),
             )
         conn.commit()
         cur.close()
