@@ -247,8 +247,8 @@ h2 {
 /* BARBEROS */
 .barberos-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-    gap: 24px;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 22px;
 }
 
 .barbero-card {
@@ -268,12 +268,12 @@ h2 {
 
 .barbero-card img {
     width: 100%;
-    height: 260px;
+    height: 250px;
     object-fit: cover;
 }
 
 .barbero-info {
-    padding: 24px;
+    padding: 22px;
     flex: 1;
     display: flex;
     flex-direction: column;
@@ -288,7 +288,7 @@ h2 {
 }
 
 .barbero-info h3 {
-    font-size: 22px;
+    font-size: 21px;
     margin-bottom: 4px;
 }
 
@@ -302,7 +302,7 @@ h2 {
     color: #999;
     font-size: 14px;
     line-height: 1.5;
-    margin-bottom: 20px;
+    margin-bottom: 18px;
     flex: 1;
 }
 
@@ -313,7 +313,7 @@ h2 {
     border: 1px solid #d4a24c;
     color: #d4a24c;
     padding: 10px;
-    font-size: 13px;
+    font-size: 12px;
 }
 
 .btn-barbero:hover {
@@ -321,7 +321,7 @@ h2 {
     color: #111;
 }
 
-/* SERVICIOS LISTA EJECUTIVA */
+/* SERVICIOS DINAMICOS */
 .servicios-lista {
     background: #121212;
     border: 1px solid #222;
@@ -331,11 +331,16 @@ h2 {
 
 .servicio-fila {
     display: grid;
-    grid-template-columns: 60px 1fr 110px 110px;
+    grid-template-columns: 60px 1fr 110px 120px auto;
     align-items: center;
     padding: 24px 0;
     border-bottom: 1px solid #262626;
     gap: 15px;
+    transition: background 0.2s, padding 0.2s;
+}
+
+.servicio-fila:hover {
+    background: rgba(212, 162, 76, 0.04);
 }
 
 .servicio-fila:last-child {
@@ -372,6 +377,35 @@ h2 {
     font-size: 22px;
     font-weight: 800;
     text-align: right;
+}
+
+.btn-servicio-elegir {
+    padding: 9px 14px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+.precio-preview {
+    margin-top: 16px;
+    background: #1e1c16;
+    border: 1px solid rgba(212, 162, 76, 0.45);
+    border-radius: 8px;
+    padding: 14px 18px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.precio-preview span {
+    color: #ddd;
+    font-size: 13px;
+}
+
+.precio-preview strong {
+    color: #d4a24c;
+    font-size: 20px;
 }
 
 /* GALERIA */
@@ -443,9 +477,9 @@ select option:disabled {
     color: #777;
 }
 
-.reserva button {
+.reserva button[type="submit"] {
     width: 100%;
-    margin-top: 26px;
+    margin-top: 24px;
     padding: 15px;
     font-size: 15px;
 }
@@ -610,9 +644,10 @@ footer {
         grid-template-columns: 45px 1fr;
     }
 
-    .servicio-duracion, .servicio-precio {
+    .servicio-duracion, .servicio-precio, .btn-servicio-elegir {
         text-align: left;
         grid-column: 2;
+        justify-self: start;
     }
 
     .tabla {
@@ -625,20 +660,6 @@ footer {
 <body>
 
 {% set lista_barberos = barberos_detalle if barberos_detalle else [
-    {
-        "nombre": "Edgar",
-        "experiencia": "+6 Años de Exp.",
-        "especialidad": "Fade, Degradados & Perfilado",
-        "bio": "Especialista en cortes modernos, transiciones limpias y acabado a navaja con detalle milimétrico.",
-        "foto": "https://images.unsplash.com/photo-1622286342621-4bd786c2447c?w=600"
-    },
-    {
-        "nombre": "Marcelo",
-        "experiencia": "+5 Años de Exp.",
-        "especialidad": "Corte Clásico & Barba",
-        "bio": "Precisión a tijera, estilos ejecutivos y ritual completo de barba con toalla caliente.",
-        "foto": "https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=600"
-    },
     {
         "nombre": "Carlos",
         "experiencia": "+4 Años de Exp.",
@@ -659,6 +680,13 @@ footer {
         "especialidad": "Estilos Modernos & Crop",
         "bio": "Cortes actuales, acabados limpios y asesoría personalizada según el tipo de rostro.",
         "foto": "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=600"
+    },
+    {
+        "nombre": "Mateo",
+        "experiencia": "+6 Años de Exp.",
+        "especialidad": "Skin Fade & Perfilado",
+        "bio": "Degradados al cero, líneas marcadas y acabado prolijo con productos profesionales.",
+        "foto": "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=600"
     }
 ] %}
 
@@ -801,6 +829,11 @@ footer {
                 </div>
                 <div class="servicio-duracion">{{ s.duracion }}</div>
                 <div class="servicio-precio">S/ {{ s.precio }}</div>
+                <button type="button"
+                        class="btn-servicio-elegir"
+                        onclick="elegirServicio('{{ s.nombre }}')">
+                    ELEGIR
+                </button>
             </div>
             {% endfor %}
         </div>
@@ -817,19 +850,19 @@ footer {
 
         <div class="galeria-grid">
             <div class="galeria-item">
-                <img src="https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=600" alt="Low Fade">
+                <img src="https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=600" alt="Low Fade y textura en barbería">
                 <span>Low Fade & Textura</span>
             </div>
             <div class="galeria-item">
-                <img src="https://images.unsplash.com/photo-1593702288056-7927b442d0fa?w=600" alt="Perfilado de Barba">
+                <img src="https://images.unsplash.com/photo-1593702288056-7927b442d0fa?w=600" alt="Perfilado profesional de barba">
                 <span>Perfilado de Barba</span>
             </div>
             <div class="galeria-item">
-                <img src="https://images.unsplash.com/photo-1605497788044-5a32c7078486?w=600" alt="Corte Clásico">
+                <img src="https://images.unsplash.com/photo-1605497788044-5a32c7078486?w=600" alt="Corte clásico a tijera">
                 <span>Corte Clásico a Tijera</span>
             </div>
             <div class="galeria-item">
-                <img src="https://images.unsplash.com/photo-1517832606299-7ae9b720a186?w=600" alt="Corte Premium">
+                <img src="https://images.unsplash.com/photo-1517832606299-7ae9b720a186?w=600" alt="Acabado a navaja en barbería">
                 <span>Acabado a Navaja</span>
             </div>
         </div>
@@ -853,12 +886,19 @@ footer {
             <input type="tel" name="telefono" required maxlength="20" placeholder="Ej: 987654321">
 
             <label>Servicio</label>
-            <select name="servicio" required>
+            <select name="servicio" id="select-servicio" required>
                 <option value="">Seleccionar servicio</option>
                 {% for s in servicios_detalle %}
-                <option value="{{ s.nombre }}">{{ s.codigo }} - {{ s.nombre }} ({{ s.duracion }}) — S/ {{ s.precio }}</option>
+                <option value="{{ s.nombre }}" data-precio="{{ s.precio }}" data-duracion="{{ s.duracion }}">
+                    {{ s.codigo }} - {{ s.nombre }} ({{ s.duracion }}) — S/ {{ s.precio }}
+                </option>
                 {% endfor %}
             </select>
+
+            <div class="precio-preview" id="precio-preview">
+                <span id="resumen-servicio">Selecciona un servicio para ver su precio y duración</span>
+                <strong id="monto-servicio">S/ 0.00</strong>
+            </div>
 
             <label>Barbero</label>
             <select name="barbero" id="select-barbero" required>
@@ -1000,8 +1040,11 @@ footer {
 <script>
 const citasOcupadas = {{ (ocupados or []) | tojson }};
 const selectBarbero = document.getElementById("select-barbero");
+const selectServicio = document.getElementById("select-servicio");
 const inputFecha = document.getElementById("input-fecha");
 const selectHora = document.getElementById("select-hora");
+const resumenServicio = document.getElementById("resumen-servicio");
+const montoServicio = document.getElementById("monto-servicio");
 
 function abrirTab(tabName) {
     document.querySelectorAll(".tab-panel").forEach(panel => {
@@ -1021,6 +1064,20 @@ function abrirTab(tabName) {
         targetBtn.classList.add("active");
     }
     window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
+function actualizarPrecioDinamico() {
+    if (!selectServicio || !resumenServicio || !montoServicio) return;
+    const opcion = selectServicio.options[selectServicio.selectedIndex];
+    if (!opcion || !opcion.value) {
+        resumenServicio.textContent = "Selecciona un servicio para ver su precio y duración";
+        montoServicio.textContent = "S/ 0.00";
+        return;
+    }
+    const precio = parseFloat(opcion.dataset.precio || "0").toFixed(2);
+    const duracion = opcion.dataset.duracion || "";
+    resumenServicio.textContent = `${opcion.value} (${duracion})`;
+    montoServicio.textContent = `S/ ${precio}`;
 }
 
 function actualizarHorarios() {
@@ -1051,6 +1108,18 @@ function elegirBarbero(nombreBarbero) {
         selectBarbero.value = nombreBarbero;
         actualizarHorarios();
     }
+}
+
+function elegirServicio(nombreServicio) {
+    abrirTab("reservar");
+    if (selectServicio) {
+        selectServicio.value = nombreServicio;
+        actualizarPrecioDinamico();
+    }
+}
+
+if (selectServicio) {
+    selectServicio.addEventListener("change", actualizarPrecioDinamico);
 }
 
 if (selectBarbero && inputFecha) {
