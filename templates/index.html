@@ -642,7 +642,7 @@ footer {
                 <span>Envía los datos de tu cita al WhatsApp de la barbería para confirmar al instante:</span>
                 <a class="btn-wsp-reserva"
                    target="_blank"
-                   href="https://wa.me/{{ whatsapp_barberia }}?text=Hola%20Barber%C3%ADa%20Anticuchos%2C%20acabo%20de%20hacer%20una%20reserva%3A%0A%E2%80%A2%20Nombre%3A%20{{ ultima_reserva.nombre | urlencode }}%0A%E2%80%A2%20Servicio%3A%20{{ ultima_reserva.servicio | urlencode }}%0A%E2%80%A2%20Barbero%3A%20{{ ultima_reserva.barbero | urlencode }}%0A%E2%80%A2%20Fecha%3A%20{{ ultima_reserva.fecha }}%0A%E2%80%A2%20Hora%3A%20{{ ultima_reserva.hora }}%0A%C2%A1Nos%20vemos%20en%20{{ direccion_barberia | urlencode }}!">
+                   href="https://wa.me/51902579525?text=Hola%20Barber%C3%ADa%20Anticuchos%2C%20acabo%20de%20hacer%20una%20reserva%3A%0A%E2%80%A2%20Nombre%3A%20{{ ultima_reserva.nombre | urlencode }}%0A%E2%80%A2%20Servicio%3A%20{{ ultima_reserva.servicio | urlencode }}%0A%E2%80%A2%20Barbero%3A%20{{ ultima_reserva.barbero | urlencode }}%0A%E2%80%A2%20Fecha%3A%20{{ ultima_reserva.fecha }}%0A%E2%80%A2%20Hora%3A%20{{ ultima_reserva.hora }}%0A%C2%A1Nos%20vemos%20en%20{{ direccion_barberia | urlencode }}!">
                     📲 Notificar al WhatsApp
                 </a>
             </div>
@@ -867,81 +867,3 @@ footer {
 
                         <button>Guardar</button>
                     </form>
-
-                    <div class="acciones-fila">
-                        <a class="whatsapp"
-                           target="_blank"
-                           href="https://wa.me/51{{ r.telefono | replace(' ', '') | replace('-', '') }}?text=Hola%20{{ r.nombre | urlencode }}%2C%20te%20saludamos%20de%20Barber%C3%ADa%20Anticuchos%20({{ direccion_barberia | urlencode }}).%20Tu%20cita%20de%20{{ r.servicio | urlencode }}%20con%20{{ r.barbero | urlencode }}%20el%20{{ r.fecha }}%20a%20las%20{{ r.hora }}%20est%C3%A1%20{{ r.estado | urlencode }}.">
-                            WhatsApp
-                        </a>
-
-                        <form action="/admin/eliminar/{{ r.id }}"
-                              method="POST"
-                              onsubmit="return confirm('¿Eliminar esta reserva?')">
-                            <button class="eliminar">Eliminar</button>
-                        </form>
-                    </div>
-                </td>
-            </tr>
-        {% else %}
-            <tr>
-                <td colspan="8">Todavía no hay reservas.</td>
-            </tr>
-        {% endfor %}
-        </tbody>
-    </table>
-    </div>
-</section>
-{% endif %}
-
-<a class="wsp-flotante"
-   target="_blank"
-   href="https://wa.me/{{ whatsapp_barberia }}?text=Hola%20Barber%C3%ADa%20Anticuchos%20({{ direccion_barberia | urlencode }})%2C%20quisiera%20hacer%20una%20consulta%20sobre%20sus%20cortes%20y%20horarios.">
-   💬 WhatsApp
-</a>
-
-<footer>
-    <p><strong>BARBERÍA ANTICUCHOS © 2026</strong></p>
-    <p>📍 Dirección: {{ direccion_barberia }} | 📱 WhatsApp: 902 579 525</p>
-    <p>Sistema profesional de gestión de reservas</p>
-</footer>
-
-<script>
-const citasOcupadas = {{ ocupados | tojson }};
-const selectBarbero = document.getElementById("select-barbero");
-const inputFecha = document.getElementById("input-fecha");
-const selectHora = document.getElementById("select-hora");
-
-function actualizarHorarios() {
-    const barbero = selectBarbero.value;
-    const fecha = inputFecha.value;
-
-    const horasBloqueadas = citasOcupadas
-        .filter(c => c.barbero === barbero && c.fecha === fecha)
-        .map(c => c.hora);
-
-    Array.from(selectHora.options).forEach(opt => {
-        if (!opt.value) return;
-        if (horasBloqueadas.includes(opt.value)) {
-            opt.disabled = true;
-            opt.textContent = `${opt.value} (Ocupado)`;
-            if (selectHora.value === opt.value) selectHora.value = "";
-        } else {
-            opt.disabled = false;
-            opt.textContent = opt.value;
-        }
-    });
-}
-
-function elegirBarbero(nombreBarbero) {
-    selectBarbero.value = nombreBarbero;
-    actualizarHorarios();
-    document.getElementById("reservar").scrollIntoView({ behavior: "smooth" });
-}
-
-selectBarbero.addEventListener("change", actualizarHorarios);
-inputFecha.addEventListener("change", actualizarHorarios);
-</script>
-
-</body>
-</html>
