@@ -333,7 +333,7 @@ h2 {
     display: grid;
     grid-template-columns: 60px 1fr 110px 120px auto;
     align-items: center;
-    padding: 24px 0;
+    padding: 22px 0;
     border-bottom: 1px solid #262626;
     gap: 15px;
     transition: background 0.2s, padding 0.2s;
@@ -354,8 +354,8 @@ h2 {
 }
 
 .servicio-detalle h3 {
-    font-size: 20px;
-    letter-spacing: 1px;
+    font-size: 19px;
+    letter-spacing: 0.8px;
     text-transform: uppercase;
     margin-bottom: 5px;
 }
@@ -690,6 +690,51 @@ footer {
     }
 ] %}
 
+{% set lista_servicios = servicios_detalle if servicios_detalle else [
+    {
+        "codigo": "01",
+        "nombre": "Corte Clásico o Fade",
+        "descripcion": "Asesoría de estilo, lavado y acabado a navaja.",
+        "duracion": "35 min",
+        "precio": 25
+    },
+    {
+        "codigo": "02",
+        "nombre": "Corte + Perfilado de Barba",
+        "descripcion": "Corte completo más diseño y perfilado de barba con hidratación.",
+        "duracion": "50 min",
+        "precio": 35
+    },
+    {
+        "codigo": "03",
+        "nombre": "Solo Barba",
+        "descripcion": "Perfilado, rebaje y acabado a navaja.",
+        "duracion": "20 min",
+        "precio": 15
+    },
+    {
+        "codigo": "04",
+        "nombre": "Corte + Diseño de Cejas",
+        "descripcion": "Corte de cabello a elección más perfilado limpio de cejas.",
+        "duracion": "40 min",
+        "precio": 30
+    },
+    {
+        "codigo": "05",
+        "nombre": "Ritual Completo (Corte, Barba y Toalla Caliente)",
+        "descripcion": "Experiencia integral con vapor/toalla caliente, perfilado y masaje relajante.",
+        "duracion": "65 min",
+        "precio": 45
+    },
+    {
+        "codigo": "06",
+        "nombre": "Limpieza Facial Express",
+        "descripcion": "Exfoliación suave, mascarilla revitalizante e hidratación facial.",
+        "duracion": "25 min",
+        "precio": 20
+    }
+] %}
+
 <header>
     <div class="logo">
         BARBERÍA ANTICUCHOS
@@ -820,7 +865,7 @@ footer {
         </div>
 
         <div class="servicios-lista">
-            {% for s in servicios_detalle %}
+            {% for s in lista_servicios %}
             <div class="servicio-fila">
                 <div class="servicio-num">{{ s.codigo }}</div>
                 <div class="servicio-detalle">
@@ -888,7 +933,7 @@ footer {
             <label>Servicio</label>
             <select name="servicio" id="select-servicio" required>
                 <option value="">Seleccionar servicio</option>
-                {% for s in servicios_detalle %}
+                {% for s in lista_servicios %}
                 <option value="{{ s.nombre }}" data-precio="{{ s.precio }}" data-duracion="{{ s.duracion }}">
                     {{ s.codigo }} - {{ s.nombre }} ({{ s.duracion }}) — S/ {{ s.precio }}
                 </option>
