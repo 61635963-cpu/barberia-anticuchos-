@@ -967,7 +967,7 @@ footer {
             <select name="hora" id="select-hora" required>
                 <option value="">Seleccionar horario</option>
                 {% for hora in horarios %}
-                <option value="{{ hora }}">{{ hora }}</option>
+                <option value="{{ hora }}" data-hora-base="{{ hora }}">{{ hora }}</option>
                 {% endfor %}
             </select>
 
@@ -1084,6 +1084,7 @@ footer {
 
 <script>
 const citasOcupadas = {{ (ocupados or []) | tojson }};
+const barberosFijos = {{ (lista_barberos | map(attribute='nombre') | list) | tojson }};
 const selectBarbero = document.getElementById("select-barbero");
 const selectServicio = document.getElementById("select-servicio");
 const inputFecha = document.getElementById("input-fecha");
@@ -1108,6 +1109,9 @@ function abrirTab(tabName) {
     if (targetBtn) {
         targetBtn.classList.add("active");
     }
+    if (tabName === "reservar") {
+        actualizarHorarios();
+    }
     window.scrollTo({ top: 0, behavior: "smooth" });
 }
 
@@ -1125,24 +1129,51 @@ function actualizarPrecioDinamico() {
     montoServicio.textContent = `S/ ${precio}`;
 }
 
+function horaEstaOcupada(barbero, fecha, hora) {
+    if (!fecha) return false;
+
+    const reservasEnFechaHora = citasOcupadas.filter(
+        c => String(c.fecha || "").slice(0, 10) === fecha && String(c.hora || "").slice(0, 5) === hora
+    );
+
+    if (!barbero) {
+        return false;
+    }
+
+    if (barbero === "Cualquiera") {
+        const barberosOcupados = new Set(
+            reservasEnFechaHora
+                .map(c => c.barbero)
+                .filter(b => barberosFijos.includes(b))
+        );
+        const hayReservaCualquiera = reservasEnFechaHora.some(
+            c => c.barbero === "Cualquiera"
+        );
+        return hayReservaCualquiera || (barberosFijos.length > 0 && barberosOcupados.size >= barberosFijos.length);
+    }
+
+    return reservasEnFechaHora.some(c => c.barbero === barbero);
+}
+
 function actualizarHorarios() {
     if (!selectBarbero || !inputFecha || !selectHora) return;
     const barbero = selectBarbero.value;
     const fecha = inputFecha.value;
 
-    const horasBloqueadas = citasOcupadas
-        .filter(c => c.barbero === barbero && c.fecha === fecha)
-        .map(c => c.hora);
-
     Array.from(selectHora.options).forEach(opt => {
         if (!opt.value) return;
-        if (horasBloqueadas.includes(opt.value)) {
+        const baseHora = opt.dataset.horaBase || opt.value.replace(" (Ocupado)", "");
+        opt.dataset.horaBase = baseHora;
+
+        if (horaEstaOcupada(barbero, fecha, baseHora)) {
             opt.disabled = true;
-            opt.textContent = `${opt.value} (Ocupado)`;
-            if (selectHora.value === opt.value) selectHora.value = "";
+            opt.textContent = `${baseHora} (Ocupado)`;
+            if (selectHora.value === baseHora) {
+                selectHora.value = "";
+            }
         } else {
             opt.disabled = false;
-            opt.textContent = opt.value;
+            opt.textContent = baseHora;
         }
     });
 }
@@ -1170,7 +1201,13 @@ if (selectServicio) {
 if (selectBarbero && inputFecha) {
     selectBarbero.addEventListener("change", actualizarHorarios);
     inputFecha.addEventListener("change", actualizarHorarios);
+    inputFecha.addEventListener("input", actualizarHorarios);
 }
+
+document.addEventListener("DOMContentLoaded", () => {
+    actualizarPrecioDinamico();
+    actualizarHorarios();
+});
 </script>
 
 </body>
