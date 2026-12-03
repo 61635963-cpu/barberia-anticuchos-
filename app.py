@@ -12,24 +12,10 @@ ADMIN_USER = os.getenv("ADMIN_USER", "edgar").strip()
 ADMIN_PASSWORD = os.getenv("ADMIN_PASSWORD", "MARCELOQT2009QUISPE").strip()
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 
-DIRECCION_BARBERIA = os.getenv("DIRECCION_BARBERIA", "Jr. Principal 123, Pucallpa").strip()
+DIRECCION_BARBERIA = os.getenv("DIRECCION_BARBERIA", "Real y Ayacucho 203, Huancayo").strip()
 WHATSAPP_BARBERIA = os.getenv("WHATSAPP_BARBERIA", "51902579525").strip()
 
 BARBEROS_DETALLE = [
-    {
-        "nombre": "Edgar",
-        "experiencia": "+6 Años de Exp.",
-        "especialidad": "Fade, Degradados & Perfilado",
-        "bio": "Especialista en cortes modernos, transiciones limpias y acabado a navaja con detalle milimétrico.",
-        "foto": "https://images.unsplash.com/photo-1622286342621-4bd786c2447c?w=600",
-    },
-    {
-        "nombre": "Marcelo",
-        "experiencia": "+5 Años de Exp.",
-        "especialidad": "Corte Clásico & Barba",
-        "bio": "Precisión a tijera, estilos ejecutivos y ritual completo de barba con toalla caliente.",
-        "foto": "https://images.unsplash.com/photo-1599351431202-1e0f0137899a?w=600",
-    },
     {
         "nombre": "Carlos",
         "experiencia": "+4 Años de Exp.",
@@ -50,6 +36,13 @@ BARBEROS_DETALLE = [
         "especialidad": "Estilos Modernos & Crop",
         "bio": "Cortes actuales, acabados limpios y asesoría personalizada según el tipo de rostro.",
         "foto": "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=600",
+    },
+    {
+        "nombre": "Mateo",
+        "experiencia": "+6 Años de Exp.",
+        "especialidad": "Skin Fade & Perfilado",
+        "bio": "Degradados al cero, líneas marcadas y acabado prolijo con productos profesionales.",
+        "foto": "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?w=600",
     },
 ]
 
