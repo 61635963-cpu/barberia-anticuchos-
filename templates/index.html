@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>BARBERÍA ANTICUCHOS</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+html {
+    scroll-behavior: smooth;
+}
+
+body {
+    background: #0d0d0d;
+    color: white;
+}
+
+header {
+    background: rgba(18, 18, 18, 0.96);
+    border-bottom: 1px solid #222;
+    padding: 18px 8%;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    position: sticky;
+    top: 0;
+    z-index: 900;
+}
+
+.logo {
+    color: #d4a24c;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: 1px;
+}
+
+.logo small {
+    display: block;
+    font-size: 11px;
+    color: #aaa;
+    font-weight: normal;
+    letter-spacing: 0;
+    margin-top: 3px;
+}
+
+nav {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+nav a {
+    color: #e2e2e2;
+    text-decoration: none;
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    font-weight: 600;
+    transition: color 0.2s;
+}
+
+nav a:hover {
+    color: #d4a24c;
+}
+
+button, .btn {
+    background: #d4a24c;
+    color: #111;
+    border: none;
+    padding: 13px 24px;
+    border-radius: 5px;
+    cursor: pointer;
+    font-weight: bold;
+    letter-spacing: 1px;
+    text-decoration: none;
+    display: inline-block;
+    transition: transform 0.15s, background 0.2s;
+}
+
+button:hover, .btn:hover {
+    background: #e3b35c;
+}
+
+.btn-logout {
+    background: #2b2b2b;
+    color: #fff;
+    padding: 8px 14px;
+    font-size: 12px;
+}
+
+.hero {
+    text-align: center;
+    padding: 120px 20px;
+    background: linear-gradient(rgba(0,0,0,0.72), rgba(13,13,13,0.96)),
+    url("https://images.unsplash.com/photo-1503951914875-452162b0f3f1?w=1600")
+    center/cover;
+}
+
+.hero .subtitulo-top {
+    color: #d4a24c;
+    letter-spacing: 3px;
+    font-size: 13px;
+    font-weight: bold;
+    margin-bottom: 14px;
+}
+
+.hero h1 {
+    font-size: 52px;
+    letter-spacing: 2px;
+    margin-bottom: 16px;
+}
+
+.hero p {
+    color: #ccc;
+    max-width: 600px;
+    margin: 0 auto 20px;
+    line-height: 1.6;
+}
+
+.hero .ubicacion-badge {
+    display: inline-block;
+    background: rgba(212, 162, 76, 0.12);
+    border: 1px solid #d4a24c;
+    color: #f3cf88;
+    padding: 8px 18px;
+    border-radius: 20px;
+    font-size: 14px;
+    margin-bottom: 28px;
+}
+
+.container {
+    max-width: 1050px;
+    margin: 70px auto;
+    padding: 0 20px;
+}
+
+.seccion-header {
+    text-align: center;
+    margin-bottom: 42px;
+}
+
+.seccion-header span {
+    color: #d4a24c;
+    font-size: 12px;
+    letter-spacing: 3px;
+    font-weight: bold;
+    display: block;
+    margin-bottom: 8px;
+}
+
+h2 {
+    color: #fff;
+    font-size: 32px;
+    letter-spacing: 1.5px;
+}
+
+/* NOSOTROS */
+.nosotros-grid {
+    display: grid;
+    grid-template-columns: 1.2fr 1fr;
+    gap: 35px;
+    align-items: center;
+    background: #161616;
+    border: 1px solid #252525;
+    padding: 38px;
+    border-radius: 12px;
+}
+
+.nosotros-texto p {
+    color: #ccc;
+    line-height: 1.75;
+    margin-bottom: 16px;
+    font-size: 15px;
+}
+
+.nosotros-datos {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 12px;
+    margin-top: 22px;
+}
+
+.dato-box {
+    background: #1f1f1f;
+    padding: 16px 10px;
+    border-radius: 8px;
+    text-align: center;
+    border-bottom: 2px solid #d4a24c;
+}
+
+.dato-box strong {
+    display: block;
+    color: #d4a24c;
+    font-size: 22px;
+    margin-bottom: 4px;
+}
+
+.dato-box span {
+    font-size: 12px;
+    color: #aaa;
+}
+
+.nosotros-img img {
+    width: 100%;
+    height: 310px;
+    object-fit: cover;
+    border-radius: 10px;
+    border: 1px solid #333;
+}
+
+/* BARBEROS */
+.barberos-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+}
+
+.barbero-card {
+    background: #161616;
+    border: 1px solid #262626;
+    border-radius: 12px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: transform 0.2s, border-color 0.2s;
+}
+
+.barbero-card:hover {
+    transform: translateY(-4px);
+    border-color: #d4a24c;
+}
+
+.barbero-card img {
+    width: 100%;
+    height: 260px;
+    object-fit: cover;
+}
+
+.barbero-info {
+    padding: 24px;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+}
+
+.barbero-info .exp-tag {
+    color: #d4a24c;
+    font-size: 12px;
+    font-weight: bold;
+    letter-spacing: 1px;
+    margin-bottom: 6px;
+}
+
+.barbero-info h3 {
+    font-size: 22px;
+    margin-bottom: 4px;
+}
+
+.barbero-info .especialidad {
+    color: #bbb;
+    font-size: 13px;
+    margin-bottom: 12px;
+}
+
+.barbero-info p {
+    color: #999;
+    font-size: 14px;
+    line-height: 1.5;
+    margin-bottom: 20px;
+    flex: 1;
+}
+
+.btn-barbero {
+    width: 100%;
+    text-align: center;
+    background: transparent;
+    border: 1px solid #d4a24c;
+    color: #d4a24c;
+    padding: 10px;
+    font-size: 13px;
+}
+
+.btn-barbero:hover {
+    background: #d4a24c;
+    color: #111;
+}
+
+/* SERVICIOS LISTA EJECUTIVA */
+.servicios-lista {
+    background: #121212;
+    border: 1px solid #222;
+    border-radius: 12px;
+    padding: 10px 30px;
+}
+
+.servicio-fila {
+    display: grid;
+    grid-template-columns: 60px 1fr 110px 110px;
+    align-items: center;
+    padding: 24px 0;
+    border-bottom: 1px solid #262626;
+    gap: 15px;
+}
+
+.servicio-fila:last-child {
+    border-bottom: none;
+}
+
+.servicio-num {
+    color: #d4a24c;
+    font-size: 22px;
+    font-weight: 800;
+}
+
+.servicio-detalle h3 {
+    font-size: 20px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 5px;
+}
+
+.servicio-detalle p {
+    color: #999;
+    font-size: 13px;
+}
+
+.servicio-duracion {
+    color: #888;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-align: right;
+}
+
+.servicio-precio {
+    color: #d4a24c;
+    font-size: 22px;
+    font-weight: 800;
+    text-align: right;
+}
+
+/* GALERIA */
+.galeria-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 16px;
+}
+
+.galeria-item {
+    position: relative;
+    border-radius: 10px;
+    overflow: hidden;
+    height: 240px;
+    border: 1px solid #262626;
+}
+
+.galeria-item img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.3s;
+}
+
+.galeria-item:hover img {
+    transform: scale(1.06);
+}
+
+.galeria-item span {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(transparent, rgba(0,0,0,0.88));
+    padding: 14px;
+    font-size: 13px;
+    color: #f3cf88;
+    font-weight: 600;
+}
+
+/* FORMULARIO RESERVA */
+form.reserva {
+    background: #161616;
+    border: 1px solid #262626;
+    padding: 35px;
+    border-radius: 12px;
+    max-width: 750px;
+    margin: 0 auto;
+}
+
+label {
+    display: block;
+    margin: 16px 0 8px;
+    color: #ddd;
+    font-size: 14px;
+}
+
+input, select {
+    width: 100%;
+    padding: 13px;
+    background: #222;
+    border: 1px solid #3a3a3a;
+    border-radius: 6px;
+    color: white;
+    font-size: 15px;
+}
+
+select option:disabled {
+    color: #777;
+}
+
+.reserva button {
+    width: 100%;
+    margin-top: 26px;
+    padding: 15px;
+    font-size: 15px;
+}
+
+/* MENSAJES Y WHATSAPP */
+.mensaje {
+    background: #1d1d1d;
+    border-left: 4px solid #d4a24c;
+    padding: 18px;
+    margin: 25px auto;
+    max-width: 900px;
+    border-radius: 6px;
+}
+
+.alerta-wsp {
+    margin-top: 14px;
+    padding-top: 14px;
+    border-top: 1px solid #333;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.btn-wsp-reserva {
+    background: #25d366;
+    color: #111;
+    padding: 11px 18px;
+    border-radius: 6px;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 14px;
+}
+
+/* ADMIN */
+.resumen-admin {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 15px;
+    margin-bottom: 25px;
+}
+
+.stat-card {
+    background: #161616;
+    border: 1px solid #2b2b2b;
+    padding: 20px;
+    border-radius: 10px;
+    text-align: center;
+}
+
+.stat-card span {
+    display: block;
+    color: #aaa;
+    font-size: 12px;
+    margin-bottom: 8px;
+}
+
+.stat-card strong {
+    color: #d4a24c;
+    font-size: 24px;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    background: #181818;
+    font-size: 13px;
+}
+
+th, td {
+    padding: 12px;
+    border-bottom: 1px solid #333;
+    text-align: left;
+}
+
+th {
+    color: #d4a24c;
+}
+
+.admin-form {
+    display: flex;
+    gap: 5px;
+    margin: 5px 0;
+}
+
+.admin-form select {
+    min-width: 110px;
+    padding: 8px;
+}
+
+.acciones-fila {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+}
+
+.whatsapp {
+    background: #25d366;
+    color: #111;
+    padding: 8px 12px;
+    border-radius: 5px;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 12px;
+}
+
+.eliminar {
+    background: #b83232;
+    color: white;
+    padding: 8px 12px;
+    font-size: 12px;
+}
+
+.wsp-flotante {
+    position: fixed;
+    bottom: 22px;
+    right: 22px;
+    background: #25d366;
+    color: #111;
+    padding: 14px 18px;
+    border-radius: 50px;
+    text-decoration: none;
+    font-weight: bold;
+    font-size: 14px;
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.55);
+    z-index: 999;
+}
+
+footer {
+    background: #141414;
+    border-top: 1px solid #222;
+    text-align: center;
+    padding: 35px 20px;
+    color: #aaa;
+    margin-top: 80px;
+    line-height: 1.8;
+}
+
+@media(max-width: 820px) {
+    header {
+        flex-direction: column;
+        gap: 14px;
+        text-align: center;
+    }
+
+    nav {
+        justify-content: center;
+        gap: 12px;
+    }
+
+    .hero h1 {
+        font-size: 34px;
+    }
+
+    .nosotros-grid {
+        grid-template-columns: 1fr;
+    }
+
+    .servicio-fila {
+        grid-template-columns: 45px 1fr;
+    }
+
+    .servicio-duracion, .servicio-precio {
+        text-align: left;
+        grid-column: 2;
+    }
+
+    .tabla {
+        overflow-x: auto;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">
+        BARBERÍA ANTICUCHOS
+        <small>📍 {{ direccion_barberia }}</small>
+    </div>
+    <nav>
+        <a href="#inicio">INICIO</a>
+        <a href="#nosotros">NOSOTROS</a>
+        <a href="#barberos">BARBEROS</a>
+        <a href="#servicios">SERVICIOS</a>
+        <a href="#galeria">GALERÍA</a>
+        <a href="#reservar">RESERVAS</a>
+        <a href="/admin">ADMIN</a>
+        {% if admin %}
+        <form action="/logout" method="POST" style="display:inline;">
+            <button type="submit" class="btn-logout">CERRAR SESIÓN</button>
+        </form>
+        {% endif %}
+    </nav>
+</header>
+
+<section class="hero" id="inicio">
+    <div class="subtitulo-top">ESTILO • PRECISIÓN • TRADICIÓN</div>
+    <h1>ESTILO Y PERSONALIDAD</h1>
+    <p>Cortes modernos, perfilado a navaja y atención personalizada para quienes cuidan cada detalle de su imagen.</p>
+    <div class="ubicacion-badge">📍 Visítanos en {{ direccion_barberia }}</div>
+    <br>
+    <a href="#reservar">
+        <button>RESERVAR CITA AHORA</button>
+    </a>
+</section>
+
+{% with mensajes = get_flashed_messages() %}
+{% if mensajes %}
+    {% for mensaje in mensajes %}
+        <div class="mensaje">
+            <strong>{{ mensaje }}</strong>
+
+            {% if ultima_reserva %}
+            <div class="alerta-wsp">
+                <span>Envía los datos de tu cita al WhatsApp de la barbería para confirmar al instante:</span>
+                <a class="btn-wsp-reserva"
+                   target="_blank"
+                   href="https://wa.me/{{ whatsapp_barberia }}?text=Hola%20Barber%C3%ADa%20Anticuchos%2C%20acabo%20de%20hacer%20una%20reserva%3A%0A%E2%80%A2%20Nombre%3A%20{{ ultima_reserva.nombre | urlencode }}%0A%E2%80%A2%20Servicio%3A%20{{ ultima_reserva.servicio | urlencode }}%0A%E2%80%A2%20Barbero%3A%20{{ ultima_reserva.barbero | urlencode }}%0A%E2%80%A2%20Fecha%3A%20{{ ultima_reserva.fecha }}%0A%E2%80%A2%20Hora%3A%20{{ ultima_reserva.hora }}%0A%C2%A1Nos%20vemos%20en%20{{ direccion_barberia | urlencode }}!">
+                    📲 Notificar al WhatsApp
+                </a>
+            </div>
+            {% endif %}
+        </div>
+    {% endfor %}
+{% endif %}
+{% endwith %}
+
+<section class="container" id="nosotros">
+    <div class="seccion-header">
+        <span>NUESTRA ESENCIA</span>
+        <h2>SOBRE NOSOTROS</h2>
+    </div>
+
+    <div class="nosotros-grid">
+        <div class="nosotros-texto">
+            <p>En <strong>Barbería Anticuchos</strong> combinamos las técnicas clásicas de barbería con las tendencias urbanas actuales. Ubicados en el corazón de la ciudad (<strong>{{ direccion_barberia }}</strong>), creamos un espacio cómodo y puntual donde cada cliente sale con su mejor versión.</p>
+            <p>Trabajamos con herramientas esterilizadas, productos premium para cabello y barba, y reserva de horarios en tiempo real para que nunca tengas que hacer colas innecesarias.</p>
+
+            <div class="nosotros-datos">
+                <div class="dato-box">
+                    <strong>+5 Años</strong>
+                    <span>De experiencia</span>
+                </div>
+                <div class="dato-box">
+                    <strong>100%</strong>
+                    <span>Puntualidad</span>
+                </div>
+                <div class="dato-box">
+                    <strong>09:00 - 19:00</strong>
+                    <span>Lun a Sáb</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="nosotros-img">
+            <img src="https://images.unsplash.com/photo-1585747860715-2ba37e788b70?w=800" alt="Interior Barbería Anticuchos">
+        </div>
+    </div>
+</section>
+
+<section class="container" id="barberos">
+    <div class="seccion-header">
+        <span>EQUIPO PROFESIONAL</span>
+        <h2>CONOCE A NUESTROS BARBEROS</h2>
+    </div>
+
+    <div class="barberos-grid">
+        {% for b in barberos_detalle %}
+        <div class="barbero-card">
+            <img src="{{ b.foto }}" alt="{{ b.nombre }}">
+            <div class="barbero-info">
+                <span class="exp-tag">{{ b.experiencia }}</span>
+                <h3>{{ b.nombre }}</h3>
+                <div class="especialidad">{{ b.especialidad }}</div>
+                <p>{{ b.bio }}</p>
+                <button type="button"
+                        class="btn-barbero"
+                        onclick="elegirBarbero('{{ b.nombre }}')">
+                    RESERVAR CON {{ b.nombre | upper }}
+                </button>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="container" id="servicios">
+    <div class="seccion-header">
+        <span>CARTA DE PRECIOS</span>
+        <h2>NUESTROS SERVICIOS</h2>
+    </div>
+
+    <div class="servicios-lista">
+        {% for s in servicios_detalle %}
+        <div class="servicio-fila">
+            <div class="servicio-num">{{ s.codigo }}</div>
+            <div class="servicio-detalle">
+                <h3>{{ s.nombre }}</h3>
+                <p>{{ s.descripcion }}</p>
+            </div>
+            <div class="servicio-duracion">{{ s.duracion }}</div>
+            <div class="servicio-precio">S/ {{ s.precio }}</div>
+        </div>
+        {% endfor %}
+    </div>
+</section>
+
+<section class="container" id="galeria">
+    <div class="seccion-header">
+        <span>NUESTRO TRABAJO</span>
+        <h2>GALERÍA DE ESTILOS</h2>
+    </div>
+
+    <div class="galeria-grid">
+        <div class="galeria-item">
+            <img src="https://images.unsplash.com/photo-1621605815971-fbc98d665033?w=600" alt="Low Fade">
+            <span>Low Fade & Textura</span>
+        </div>
+        <div class="galeria-item">
+            <img src="https://images.unsplash.com/photo-1593702288056-7927b442d0fa?w=600" alt="Perfilado de Barba">
+            <span>Perfilado de Barba</span>
+        </div>
+        <div class="galeria-item">
+            <img src="https://images.unsplash.com/photo-1605497788044-5a32c7078486?w=600" alt="Corte Clásico">
+            <span>Corte Clásico a Tijera</span>
+        </div>
+        <div class="galeria-item">
+            <img src="https://images.unsplash.com/photo-1517832606299-7ae9b720a186?w=600" alt="Corte Premium">
+            <span>Acabado a Navaja</span>
+        </div>
+    </div>
+</section>
+
+<section class="container" id="reservar">
+    <div class="seccion-header">
+        <span>AGENDA TU TURNO</span>
+        <h2>RESERVA TU CITA</h2>
+    </div>
+
+    <form class="reserva" action="/reservar" method="POST">
+
+        <label>Nombre completo</label>
+        <input type="text" name="nombre" required maxlength="100" placeholder="Tu nombre y apellido">
+
+        <label>Teléfono / WhatsApp</label>
+        <input type="tel" name="telefono" required maxlength="20" placeholder="Ej: 987654321">
+
+        <label>Servicio</label>
+        <select name="servicio" required>
+            <option value="">Seleccionar servicio</option>
+            {% for s in servicios_detalle %}
+            <option value="{{ s.nombre }}">{{ s.codigo }} - {{ s.nombre }} ({{ s.duracion }}) — S/ {{ s.precio }}</option>
+            {% endfor %}
+        </select>
+
+        <label>Barbero</label>
+        <select name="barbero" id="select-barbero" required>
+            <option value="">Seleccionar barbero</option>
+            {% for barbero in barberos %}
+            <option value="{{ barbero }}">{{ barbero }}</option>
+            {% endfor %}
+        </select>
+
+        <label>Fecha</label>
+        <input type="date" name="fecha" id="input-fecha" min="{{ fecha_min }}" required>
+
+        <label>Horario disponible</label>
+        <select name="hora" id="select-hora" required>
+            <option value="">Seleccionar horario</option>
+            {% for hora in horarios %}
+            <option value="{{ hora }}">{{ hora }}</option>
+            {% endfor %}
+        </select>
+
+        <button type="submit">CONFIRMAR RESERVA</button>
+
+    </form>
+</section>
+
+{% if admin %}
+<section class="container">
+    <div class="seccion-header">
+        <span>CONTROL INTERNO</span>
+        <h2>PANEL DE ADMINISTRACIÓN</h2>
+    </div>
+
+    <div class="resumen-admin">
+        <div class="stat-card">
+            <span>TOTAL RESERVAS</span>
+            <strong>{{ reservas|length }}</strong>
+        </div>
+        <div class="stat-card">
+            <span>PENDIENTES</span>
+            <strong>{{ pendientes }}</strong>
+        </div>
+        <div class="stat-card">
+            <span>INGRESOS COMPLETADOS</span>
+            <strong>S/ {{ "%.2f"|format(ingresos_completados) }}</strong>
+        </div>
+    </div>
+
+    <div class="tabla">
+    <table>
+        <thead>
+            <tr>
+                <th>Cliente</th>
+                <th>Teléfono</th>
+                <th>Servicio</th>
+                <th>Barbero</th>
+                <th>Fecha</th>
+                <th>Hora</th>
+                <th>Estado</th>
+                <th>Acciones</th>
+            </tr>
+        </thead>
+
+        <tbody>
+        {% for r in reservas %}
+            <tr>
+                <td>{{ r.nombre }}</td>
+                <td>{{ r.telefono }}</td>
+                <td>{{ r.servicio }}</td>
+                <td>{{ r.barbero }}</td>
+                <td>{{ r.fecha }}</td>
+                <td>{{ r.hora }}</td>
+                <td>{{ r.estado }}</td>
+                <td>
+                    <form class="admin-form"
+                          action="/admin/estado/{{ r.id }}"
+                          method="POST">
+
+                        <select name="estado">
+                            {% for estado in ['Pendiente','Confirmada','Completada','Cancelada'] %}
+                            <option value="{{ estado }}"
+                                {% if r.estado == estado %}selected{% endif %}>
+                                {{ estado }}
+                            </option>
+                            {% endfor %}
+                        </select>
+
+                        <button>Guardar</button>
+                    </form>
+
+                    <div class="acciones-fila">
+                        <a class="whatsapp"
+                           target="_blank"
+                           href="https://wa.me/51{{ r.telefono | replace(' ', '') | replace('-', '') }}?text=Hola%20{{ r.nombre | urlencode }}%2C%20te%20saludamos%20de%20Barber%C3%ADa%20Anticuchos%20({{ direccion_barberia | urlencode }}).%20Tu%20cita%20de%20{{ r.servicio | urlencode }}%20con%20{{ r.barbero | urlencode }}%20el%20{{ r.fecha }}%20a%20las%20{{ r.hora }}%20est%C3%A1%20{{ r.estado | urlencode }}.">
+                            WhatsApp
+                        </a>
+
+                        <form action="/admin/eliminar/{{ r.id }}"
+                              method="POST"
+                              onsubmit="return confirm('¿Eliminar esta reserva?')">
+                            <button class="eliminar">Eliminar</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+        {% else %}
+            <tr>
+                <td colspan="8">Todavía no hay reservas.</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</section>
+{% endif %}
+
+<a class="wsp-flotante"
+   target="_blank"
+   href="https://wa.me/{{ whatsapp_barberia }}?text=Hola%20Barber%C3%ADa%20Anticuchos%20({{ direccion_barberia | urlencode }})%2C%20quisiera%20hacer%20una%20consulta%20sobre%20sus%20cortes%20y%20horarios.">
+   💬 WhatsApp
+</a>
+
+<footer>
+    <p><strong>BARBERÍA ANTICUCHOS © 2026</strong></p>
+    <p>📍 Dirección: {{ direccion_barberia }} | 📱 WhatsApp: 902 579 525</p>
+    <p>Sistema profesional de gestión de reservas</p>
+</footer>
+
+<script>
+const citasOcupadas = {{ ocupados | tojson }};
+const selectBarbero = document.getElementById("select-barbero");
+const inputFecha = document.getElementById("input-fecha");
+const selectHora = document.getElementById("select-hora");
+
+function actualizarHorarios() {
+    const barbero = selectBarbero.value;
+    const fecha = inputFecha.value;
+
+    const horasBloqueadas = citasOcupadas
+        .filter(c => c.barbero === barbero && c.fecha === fecha)
+        .map(c => c.hora);
+
+    Array.from(selectHora.options).forEach(opt => {
+        if (!opt.value) return;
+        if (horasBloqueadas.includes(opt.value)) {
+            opt.disabled = true;
+            opt.textContent = `${opt.value} (Ocupado)`;
+            if (selectHora.value === opt.value) selectHora.value = "";
+        } else {
+            opt.disabled = false;
+            opt.textContent = opt.value;
+        }
+    });
+}
+
+function elegirBarbero(nombreBarbero) {
+    selectBarbero.value = nombreBarbero;
+    actualizarHorarios();
+    document.getElementById("reservar").scrollIntoView({ behavior: "smooth" });
+}
+
+selectBarbero.addEventListener("change", actualizarHorarios);
+inputFecha.addEventListener("change", actualizarHorarios);
+</script>
+
+</body>
+</html>
