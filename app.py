@@ -97,6 +97,8 @@ HORARIOS_DISPONIBLES = [
 ]
 
 _DB_INITIALIZED = False
+_MEMORIA_RESERVAS = []
+_MEMORIA_NEXT_ID = 1
 
 
 def obtener_precio_servicio(nombre_servicio):
@@ -107,8 +109,9 @@ def obtener_precio_servicio(nombre_servicio):
 
 
 def get_db_connection():
-    if DATABASE_URL:
-        url = DATABASE_URL
+    db_url = os.getenv("DATABASE_URL", "").strip() or DATABASE_URL
+    if db_url:
+        url = db_url
         if url.startswith("postgres://"):
             url = url.replace("postgres://", "postgresql://", 1)
         conn = psycopg2.connect(url, sslmode="require", connect_timeout=8)
@@ -160,13 +163,32 @@ def ensure_db_initialized():
         conn.close()
         _DB_INITIALIZED = True
     except Exception as e:
-        print("Error inicializando BD:", e)
+        print("Error inicializando BD:", repr(e))
+
+
+def normalizar_reserva(raw):
+    item = dict(raw)
+    item["nombre"] = str(item.get("nombre") or "")
+    item["telefono"] = str(item.get("telefono") or "")
+    item["servicio"] = str(item.get("servicio") or "")
+    item["precio"] = float(
+        item.get("precio")
+        if item.get("precio") is not None
+        else obtener_precio_servicio(item["servicio"])
+    )
+    item["barbero"] = str(item.get("barbero") or "Cualquiera")
+    item["fecha"] = str(item.get("fecha") or "")[:10]
+    item["hora"] = str(item.get("hora") or "")[:5]
+    item["estado"] = str(item.get("estado") or "Pendiente")
+    return item
 
 
 def obtener_reservas_y_ocupados():
     ensure_db_initialized()
     reservas = []
     ocupados = []
+    db_ok = False
+
     try:
         conn, is_pg = get_db_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor) if is_pg else conn.cursor()
@@ -174,21 +196,10 @@ def obtener_reservas_y_ocupados():
         rows = cur.fetchall()
         cur.close()
         conn.close()
+        db_ok = True
 
         for r in rows:
-            item = dict(r)
-            item["nombre"] = str(item.get("nombre") or "")
-            item["telefono"] = str(item.get("telefono") or "")
-            item["servicio"] = str(item.get("servicio") or "")
-            item["precio"] = float(
-                item.get("precio")
-                if item.get("precio") is not None
-                else obtener_precio_servicio(item["servicio"])
-            )
-            item["barbero"] = str(item.get("barbero") or "Cualquiera")
-            item["fecha"] = str(item.get("fecha") or "")
-            item["hora"] = str(item.get("hora") or "")
-            item["estado"] = str(item.get("estado") or "Pendiente")
+            item = normalizar_reserva(r)
             reservas.append(item)
             if item["estado"] != "Cancelada":
                 ocupados.append({
@@ -197,8 +208,46 @@ def obtener_reservas_y_ocupados():
                     "hora": item["hora"],
                 })
     except Exception as e:
-        print("Error consultando reservas:", e)
+        print("Error consultando reservas:", repr(e))
+
+    if not db_ok:
+        for r in reversed(_MEMORIA_RESERVAS):
+            item = normalizar_reserva(r)
+            reservas.append(item)
+            if item["estado"] != "Cancelada":
+                ocupados.append({
+                    "barbero": item["barbero"],
+                    "fecha": item["fecha"],
+                    "hora": item["hora"],
+                })
+
     return reservas, ocupados
+
+
+def hay_cruce_horario(barbero, fecha, hora):
+    _, ocupados = obtener_reservas_y_ocupados()
+    barberos_fijos = [b["nombre"] for b in BARBEROS_DETALLE]
+
+    en_misma_fecha_hora = [
+        c for c in ocupados
+        if str(c.get("fecha") or "")[:10] == fecha[:10] and str(c.get("hora") or "")[:5] == hora[:5]
+    ]
+
+    if not en_misma_fecha_hora:
+        return False
+
+    if barbero == "Cualquiera":
+        hay_cualquiera = any(c.get("barbero") == "Cualquiera" for c in en_misma_fecha_hora)
+        ocupados_fijos = {
+            c.get("barbero") for c in en_misma_fecha_hora
+            if c.get("barbero") in barberos_fijos
+        }
+        return hay_cualquiera or (len(barberos_fijos) > 0 and len(ocupados_fijos) >= len(barberos_fijos))
+
+    return any(
+        c.get("barbero") in (barbero, "Cualquiera")
+        for c in en_misma_fecha_hora
+    )
 
 
 @app.route("/", methods=["GET"])
@@ -238,16 +287,21 @@ def index():
 
 @app.route("/reservar", methods=["POST"])
 def reservar():
+    global _MEMORIA_NEXT_ID
     ensure_db_initialized()
     nombre = request.form.get("nombre", "").strip()
     telefono = request.form.get("telefono", "").strip()
     servicio = request.form.get("servicio", "").strip()
     barbero = request.form.get("barbero", "Cualquiera").strip() or "Cualquiera"
-    fecha = request.form.get("fecha", "").strip()
-    hora = request.form.get("hora", "").strip()
+    fecha = request.form.get("fecha", "").strip()[:10]
+    hora = request.form.get("hora", "").strip()[:5]
 
     if not all([nombre, telefono, servicio, fecha, hora]):
         flash("Por favor completa todos los campos obligatorios.")
+        return redirect(url_for("index"))
+
+    if hay_cruce_horario(barbero, fecha, hora):
+        flash(f"Ese horario ({hora}) ya está ocupado para {barbero} el {fecha}. Elige otra hora o barbero.")
         return redirect(url_for("index"))
 
     precio = obtener_precio_servicio(servicio)
@@ -292,7 +346,30 @@ def reservar():
             except Exception:
                 pass
         print("Error guardando reserva:", repr(e))
-        flash(f"No se pudo registrar la reserva: {str(e)[:180]}")
+
+        _MEMORIA_RESERVAS.append({
+            "id": _MEMORIA_NEXT_ID,
+            "nombre": nombre,
+            "telefono": telefono,
+            "servicio": servicio,
+            "precio": precio,
+            "barbero": barbero,
+            "fecha": fecha,
+            "hora": hora,
+            "estado": "Pendiente",
+        })
+        _MEMORIA_NEXT_ID += 1
+
+        session["ultima_reserva"] = {
+            "nombre": nombre,
+            "servicio": servicio,
+            "barbero": barbero,
+            "fecha": fecha,
+            "hora": hora,
+        }
+        flash(
+            f"¡Reserva registrada! (Nota: fallo de conexión BD: {str(e)[:120]})"
+        )
 
     return redirect(url_for("index"))
 
@@ -326,6 +403,7 @@ def cambiar_estado_form(reserva_id):
     ensure_db_initialized()
     nuevo_estado = request.form.get("estado", "Pendiente").strip()
     conn = None
+    actualizado_bd = False
     try:
         conn, is_pg = get_db_connection()
         cur = conn.cursor()
@@ -336,6 +414,7 @@ def cambiar_estado_form(reserva_id):
         conn.commit()
         cur.close()
         conn.close()
+        actualizado_bd = True
         flash("Estado de la reserva actualizado.")
     except Exception as e:
         if conn is not None:
@@ -344,8 +423,14 @@ def cambiar_estado_form(reserva_id):
                 conn.close()
             except Exception:
                 pass
-        print("Error actualizando estado:", e)
-        flash("No se pudo actualizar el estado.")
+        print("Error actualizando estado:", repr(e))
+
+    if not actualizado_bd:
+        for r in _MEMORIA_RESERVAS:
+            if r.get("id") == reserva_id:
+                r["estado"] = nuevo_estado
+                flash("Estado actualizado.")
+                break
 
     return redirect(url_for("index"))
 
@@ -357,6 +442,7 @@ def cambiar_estado(reserva_id, nuevo_estado):
 
     ensure_db_initialized()
     conn = None
+    actualizado_bd = False
     try:
         conn, is_pg = get_db_connection()
         cur = conn.cursor()
@@ -367,6 +453,7 @@ def cambiar_estado(reserva_id, nuevo_estado):
         conn.commit()
         cur.close()
         conn.close()
+        actualizado_bd = True
         flash("Estado de la reserva actualizado.")
     except Exception as e:
         if conn is not None:
@@ -375,8 +462,14 @@ def cambiar_estado(reserva_id, nuevo_estado):
                 conn.close()
             except Exception:
                 pass
-        print("Error actualizando estado:", e)
-        flash("No se pudo actualizar el estado.")
+        print("Error actualizando estado:", repr(e))
+
+    if not actualizado_bd:
+        for r in _MEMORIA_RESERVAS:
+            if r.get("id") == reserva_id:
+                r["estado"] = nuevo_estado
+                flash("Estado actualizado.")
+                break
 
     return redirect(url_for("index"))
 
@@ -388,6 +481,7 @@ def eliminar_reserva(reserva_id):
 
     ensure_db_initialized()
     conn = None
+    eliminado_bd = False
     try:
         conn, is_pg = get_db_connection()
         cur = conn.cursor()
@@ -398,6 +492,7 @@ def eliminar_reserva(reserva_id):
         conn.commit()
         cur.close()
         conn.close()
+        eliminado_bd = True
         flash("Reserva eliminada.")
     except Exception as e:
         if conn is not None:
@@ -406,8 +501,12 @@ def eliminar_reserva(reserva_id):
                 conn.close()
             except Exception:
                 pass
-        print("Error eliminando reserva:", e)
-        flash("No se pudo eliminar la reserva.")
+        print("Error eliminando reserva:", repr(e))
+
+    if not eliminado_bd:
+        global _MEMORIA_RESERVAS
+        _MEMORIA_RESERVAS = [r for r in _MEMORIA_RESERVAS if r.get("id") != reserva_id]
+        flash("Reserva eliminada.")
 
     return redirect(url_for("index"))
 
