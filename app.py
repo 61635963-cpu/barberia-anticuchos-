@@ -164,26 +164,3 @@ def cambiar_estado(reserva_id, nuevo_estado):
 @app.route("/admin/eliminar/<int:reserva_id>", methods=["POST", "GET"])
 def eliminar_reserva(reserva_id):
     if not session.get("admin"):
-        return redirect(url_for("login"))
-
-    conn, is_pg = get_db_connection()
-    cur = conn.cursor()
-    if is_pg:
-        cur.execute("DELETE FROM reservas WHERE id = %s", (reserva_id,))
-    else:
-        cur.execute("DELETE FROM reservas WHERE id = ?", (reserva_id,))
-    conn.commit()
-    cur.close()
-    conn.close()
-
-    return redirect(url_for("admin"))
-
-
-@app.route("/logout")
-def logout():
-    session.pop("admin", None)
-    return redirect(url_for("login"))
-
-
-if __name__ == "__main__":
-    app.run(debug=True)
